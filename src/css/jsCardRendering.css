@@ -49,3 +49,30 @@
 .cardeditor-theme[data-bs-theme="dark"] .sketch-picker label {
 	color: var(--bs-body-color) !important;
 }
+/* History carousel: keep the controls visible on any card background. */
+.history-carousel .carousel-control-prev,
+.history-carousel .carousel-control-next {
+	width: 3rem;
+	opacity: 1;
+}
+
+.history-carousel .carousel-control-prev-icon,
+.history-carousel .carousel-control-next-icon {
+	background-color: rgba(0, 0, 0, 0.55);
+	background-size: 60% 60%;
+	border-radius: 50%;
+	width: 2.25rem;
+	height: 2.25rem;
+}
+
+.history-carousel-nopreview {
+	padding: 3rem 1rem;
+	text-align: center;
+	border: 1px dashed var(--bs-border-color);
+}
+
+.cardeditor-theme[data-bs-theme="dark"] .react-calendar,
+.cardeditor-theme[data-bs-theme="dark"] .react-datetimerange-picker__clock {
+	background: var(--bs-body-bg);
+	color: var(--bs-body-color);
+}

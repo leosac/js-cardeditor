@@ -9,10 +9,10 @@ async function undoTemplate()
 {
     if (this.state.snapshots.undo.length > 1) {
         let snapshot = this.state.snapshots.undo.pop();
-        addSnapshotToHistory(this.state.snapshots.redo, snapshot);
+        addSnapshotToHistory.call(this, this.state.snapshots.redo, snapshot);
         snapshot = this.state.snapshots.undo[this.state.snapshots.undo.length - 1];
 
-        await loadSnapshot(snapshot);
+        await loadSnapshot.call(this, snapshot);
     }
 }
 
@@ -20,9 +20,9 @@ async function redoTemplate()
 {
     if (this.state.snapshots.redo.length > 0) {
         let snapshot = this.state.snapshots.redo.pop();
-        addSnapshotToHistory(this.state.snapshots.undo, snapshot);
+        addSnapshotToHistory.call(this, this.state.snapshots.undo, snapshot);
 
-        await loadSnapshot(snapshot);
+        await loadSnapshot.call(this, snapshot);
     }
 }
 
