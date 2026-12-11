@@ -57,6 +57,7 @@ async function loadDesigner() {
         './PrintCard': () => null,
         './History': () => null,
         './NavDivider': () => null,
+        './DesignerModal': ({ show, children }) => show ? React.createElement('div', { className: 'remove-back-modal' }, children) : null,
         '@fortawesome/react-fontawesome': { FontAwesomeIcon: () => null }
     };
     for (const name of ['card', 'grid', 'onEvent', 'history', 'print', 'download', 'xml', 'json']) {
@@ -92,6 +93,61 @@ test('light is the default, dark is scoped, and changing themes preserves editor
     editor.props = { ...editor.props, theme: 'light' };
     view.rerender(editor.render());
     assert.equal(root.dataset.bsTheme, 'light');
+});
+
+test('the back side is added and removed from the side tabs', async () => {
+    const CardDesigner = await loadDesigner();
+    const editor = new CardDesigner({ ...CardDesigner.defaultProps, t, allowBackSide: true });
+    const view = render(editor.render());
+    // Synchronous setState for this unmounted instance
+    editor.setState = (update, callback) => {
+        Object.assign(editor.state, update);
+        view.rerender(editor.render());
+        if (callback) {
+            callback();
+        }
+    };
+    const back = { fields: [] };
+    editor.sides.back = {
+        graphics: { stage: {}, card: {} },
+        getTemplate: () => ({ background: {}, fields: back.fields }),
+        createCardStage: async () => {}
+    };
+    editor.refreshSide = async () => {};
+    editor.animate = noop;
+    let snapshots = 0;
+    editor.saveCurrentSnapshot = () => snapshots++;
+    const backTab = () => view.container.querySelector('[data-rr-ui-event-key="back"]');
+    const addTab = () => view.container.querySelector('[data-rr-ui-event-key="add_back"]');
+
+    assert.equal(view.container.textContent.includes('properties.front_back'), false);
+    assert.ok(backTab().classList.contains('d-none'));
+    assert.ok(addTab());
+
+    fireEvent.click(addTab());
+    assert.equal(editor.state.hasBack, true);
+    assert.equal(editor.state.activeSide, 'back');
+    assert.equal(backTab().classList.contains('d-none'), false);
+    assert.equal(addTab(), null);
+
+    // A back side with content asks for confirmation
+    back.fields = [{ type: 'label' }];
+    fireEvent.click(view.container.querySelector('#remove_back_side'));
+    assert.equal(editor.state.hasBack, true);
+    assert.ok(view.container.querySelector('.remove-back-modal'));
+    editor.confirmRemoveBackSide();
+    assert.equal(editor.state.hasBack, false);
+    assert.equal(editor.state.activeSide, 'front');
+    assert.equal(snapshots, 1);
+    assert.equal(view.container.querySelector('.remove-back-modal'), null);
+
+    // An empty back side is removed directly
+    back.fields = [];
+    fireEvent.click(addTab());
+    fireEvent.click(view.container.querySelector('#remove_back_side'));
+    assert.equal(editor.state.hasBack, false);
+    assert.equal(editor.state.activeSide, 'front');
+    assert.ok(backTab().classList.contains('d-none'));
 });
 
 test('unsupported themes fail explicitly', async () => {

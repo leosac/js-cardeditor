@@ -391,8 +391,15 @@ async function loadDPF($xml)
     if ($template.children('HasVerso').text() === 'true') {
         this.setState({ hasBack: true });
         back = $template.children('CardSides').children('CardSide').last();
+    } else {
+        // Never leave the hidden back tab selected
+        this.setState({ hasBack: false, activeSide: 'front' });
     }
-    await this.sides.back.createCardStage(this.state.layout, getCardSideTemplate(back), false);
+    if (this.sides.back) {
+        await this.sides.back.createCardStage(this.state.layout, getCardSideTemplate(back), false);
+    }
+    // (Re)start rendering loops, the back side one may not be running yet
+    this.animate();
 }
 
 function getCardSideTemplate($xside) {

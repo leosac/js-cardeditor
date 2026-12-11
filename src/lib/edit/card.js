@@ -24,7 +24,8 @@ function newCard(layout)
         layout: layout
     });
 
-    return Promise.all(this.getSides.call(this).map(async sideType => {
+    // All sides (even a disabled back one), so that no previous content can reappear later
+    return Promise.all(this.getSides.call(this, true).map(async sideType => {
         const renderer = this.sides[sideType];
         if (renderer) {
             await renderer.createCardStage(layout, undefined, false);

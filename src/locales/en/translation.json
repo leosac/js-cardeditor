@@ -63,7 +63,9 @@
     "invalidFormatVersion": "Invalid Format version. Output format or some features can be uncompatible with your version."
   },
   "properties": {
-    "front_back": "Has a Back side",
+    "add_back": "Add back side",
+    "remove_back": "Remove back side",
+    "remove_back_confirm": "The back side and all its content will be removed.",
     "front": "Front",
     "back": "Back",
     "background_type": "Background Type",

@@ -32,6 +32,7 @@ import {
 import CardSide from "./CardSide";
 import PrintCard from "./PrintCard";
 import History from "./History";
+import DesignerModal from "./DesignerModal";
 import Form from "react-bootstrap/Form";
 import Alert from "react-bootstrap/Alert";
 import Container from 'react-bootstrap/Container';
@@ -101,6 +102,8 @@ class CardDesigner extends React.Component {
             alerts: [],
 
             hasBack: false,
+            activeSide: 'front',
+            show_removeback: false,
             layout: {
                 size: CardHelper.getLayoutSizes(this.props.enabledCardSizes)[0].value,
                 orientation: 'landscape',
@@ -316,21 +319,84 @@ class CardDesigner extends React.Component {
         this.updateRenderersLayout(newlayout);
     }
 
-    changeHasBack(hasBack) {
-        this.setState({ hasBack: hasBack });
-        this.updateRenderersLayout();
+    selectSideTab(key) {
+        if (key === 'add_back') {
+            this.changeHasBack(true);
+            this.setState({ activeSide: 'back' });
+        } else {
+            this.setState({ activeSide: key });
+        }
     }
 
-    updateRenderersLayout(layout = undefined) {
+    removeBackSide() {
+        const back = this.sides.back;
+        const tpl = (back && back.graphics && back.graphics.card) ? back.getTemplate() : undefined;
+        const hasContent = tpl && ((tpl.fields && tpl.fields.length > 0) || (tpl.background && tpl.background.picture));
+        if (hasContent) {
+            this.setState({ show_removeback: true });
+        } else {
+            this.confirmRemoveBackSide();
+        }
+    }
+
+    confirmRemoveBackSide() {
+        this.setState({ show_removeback: false });
+        // Snapshot once the back side is excluded from the template, so undo can restore it
+        this.changeHasBack(false, () => this.saveCurrentSnapshot());
+    }
+
+    changeHasBack(hasBack, callback = undefined) {
+        const newstate = { hasBack: hasBack };
+        if (!hasBack) {
+            // Never leave the hidden back tab selected
+            newstate.activeSide = 'front';
+        }
+        this.setState(newstate, async () => {
+            if (callback) {
+                callback();
+            }
+            const back = this.sides.back;
+            if (!hasBack || !back) {
+                return;
+            }
+            // Only build the back side, the front one is left untouched
+            if (back.graphics && back.graphics.stage) {
+                // Back side was enabled before: keep its previous content
+                await this.refreshSide('back', false);
+            } else {
+                await back.createCardStage(this.state.layout, undefined, false);
+            }
+            // (Re)start rendering loops, the back side one may not be running yet
+            this.animate();
+        });
+    }
+
+    async updateRenderersLayout(layout = undefined) {
         if (!layout) {
             layout = this.state.layout;
         }
-        return Promise.all(this.getSides(true).map(async sideType => {
+        await Promise.all(this.getSides(true).map(async sideType => {
             const renderer = this.sides[sideType];
             if (renderer) {
-                await renderer.createCardStage(layout, undefined, false);
+                // Keep current content (fields, background) when rebuilding the stage
+                const tpl = (renderer.graphics && renderer.graphics.stage) ? renderer.getTemplate() : undefined;
+                await renderer.createCardStage(layout, tpl, false);
             }
         }));
+        // (Re)start rendering loops, the back side one may not be running yet
+        this.animate();
+    }
+
+    /**
+     * Rebuild a side stage keeping its current content, to fit its container size.
+     */
+    refreshSide(sideType, resize = true) {
+        const renderer = this.sides[sideType];
+        if (renderer && renderer.graphics && renderer.graphics.stage) {
+            const sidetpl = renderer.getTemplate();
+            return renderer.createCardStage(this.state.layout, sidetpl, resize);
+        }
+        return Promise.resolve();
     }
 
     enterModal() {
@@ -405,11 +471,7 @@ class CardDesigner extends React.Component {
             //On Window Resize
             $(window).on('resize', (e) => {
                 this.getSides().forEach((sideType) => {
-                    const renderer = this.sides[sideType];
-                    const sidetpl = renderer.getTemplate();
-                    if (renderer.graphics.stage) {
-                        renderer.createCardStage(this.state.layout, sidetpl, true);
-                    }
+                    this.refreshSide(sideType);
                 });
             });
 
@@ -520,14 +582,6 @@ class CardDesigner extends React.Component {
                         </Form.Group>
                     </div>
 
-                    {this.props.allowBackSide &&
-                        <div className="row">
-                            <Form.Group className="col-md-12">
-                                <Form.Check type="checkbox" checked={this.state.hasBack} label={t('properties.front_back')} onChange={e => this.changeHasBack(e.target.checked)} />
-                            </Form.Group>
-                        </div>
-                    }
-
                     <div className="row">
                         <Form.Group className="col-md-12">
                             <Form.Label>{t('common.ratio')}</Form.Label>
@@ -587,10 +641,11 @@ class CardDesigner extends React.Component {
                             </Container>
                         </Navbar>
                     }
-                    <Tabs defaultActiveKey="front">
+                    <Tabs activeKey={this.state.activeSide} onSelect={key => this.selectSideTab(key)}>
                         {this.getSides(true).map((sideType, sideIndex) => {
+                            // The back tab stays mounted (its canvas is bound to the renderer) but is hidden when disabled
                             return (
-                                <Tab key={sideType} eventKey={sideType} title={t('properties.' + sideType)} disabled={(sideIndex > 0 && !this.state.hasBack)}>
+                                <Tab key={sideType} eventKey={sideType} title={t('properties.' + sideType)} tabClassName={(sideIndex > 0 && !this.state.hasBack) ? 'd-none' : undefined} onEntered={() => this.refreshSide(sideType)}>
                                     <Navbar bg={theme} expand="lg">
                                         <Container>
                                             <Navbar.Collapse id={sideType + '_wdcbtns'}>
@@ -632,6 +687,13 @@ class CardDesigner extends React.Component {
                                                         <NavDropdown.Item href="#grid" onClick={() => this.toggleGrid(sideType)}><FontAwesomeIcon icon={["fas", "fa-border-all"]} /> {t('create.grid')}</NavDropdown.Item>
                                                     </NavDropdown>
                                                 </Nav>
+                                                {sideType === 'back' &&
+                                                    <Nav className="ms-auto">
+                                                        <Nav.Link id="remove_back_side" href="#remove_back" onClick={() => this.removeBackSide()}>
+                                                            <FontAwesomeIcon icon={["fas", "fa-trash"]} /> {t('properties.remove_back')}
+                                                        </Nav.Link>
+                                                    </Nav>
+                                                }
                                             </Navbar.Collapse>
                                         </Container>
                                     </Navbar>
@@ -644,6 +706,9 @@ class CardDesigner extends React.Component {
                                 </Tab>
                             )
                         })}
+                        {this.props.allowBackSide && !this.state.hasBack &&
+                            <Tab eventKey="add_back" title={<span><FontAwesomeIcon icon={["fas", "fa-plus"]} /> {t('properties.add_back')}</span>}></Tab>
+                        }
                     </Tabs>
                     
                     {this.props.onSubmit &&
@@ -711,6 +776,9 @@ class CardDesigner extends React.Component {
                 {this.state.show_printcard &&
                     <PrintCard show={this.state.show_printcard} editor={this} fields={this.getAllNamedFields()} onClose={() => this.setState({show_printcard: false})} onSubmit={this.printCardConfirm} />                            
                 }
+                <DesignerModal show={this.state.show_removeback} editor={this} title={t('properties.remove_back')} confirm={t('common.remove')} onClose={() => this.setState({show_removeback: false})} onSubmit={() => this.confirmRemoveBackSide()}>
+                    <p>{t('properties.remove_back_confirm')}</p>
+                </DesignerModal>
                 <History show={this.state.show_history} editor={this} snapshots={this.state.snapshots.history} onClose={() => this.setState({show_history: false})} onSubmit={this.loadSnapshot} />
             </div>
             </ThemeContext.Provider>

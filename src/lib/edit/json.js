@@ -11,7 +11,7 @@ function getTemplate() {
     return tpl;
 }
 
-function loadTemplate(tpl) {
+async function loadTemplate(tpl) {
     if (!tpl.layout) {
         tpl.layout = {
             size: 'cr80',
@@ -22,16 +22,22 @@ function loadTemplate(tpl) {
         tpl.sides = {};
     }
 
+    const hasBack = (tpl.sides.back !== undefined);
     this.setState({
         name: tpl.name,
         layout: tpl.layout,
-        hasBack: (tpl.sides.back !== undefined)
+        hasBack: hasBack,
+        // Never leave the hidden back tab selected
+        ...(hasBack ? {} : {activeSide: 'front'})
     });
     
-    this.sides.front.createCardStage(tpl.layout, tpl.sides.front, false);
+    const stages = [this.sides.front.createCardStage(tpl.layout, tpl.sides.front, false)];
     if (this.sides.back) {
-        this.sides.back.createCardStage(tpl.layout, tpl.sides.back, false);
+        stages.push(this.sides.back.createCardStage(tpl.layout, tpl.sides.back, false));
     }
+    await Promise.all(stages);
+    // (Re)start rendering loops, the back side one may not be running yet
+    this.animate();
 }
 
 function toJson() {
@@ -41,12 +47,12 @@ function toJson() {
 
 function fromJson(json) {
     const tpl = JSON.parse(json);
-    loadTemplate.call(this, tpl);
+    return loadTemplate.call(this, tpl);
 }
 
 async function reloadTemplate() {
     const tpl = getTemplate.call(this);
-    loadTemplate.call(this, tpl);
+    return loadTemplate.call(this, tpl);
 }
 
 export {
