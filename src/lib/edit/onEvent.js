@@ -8,9 +8,6 @@ import * as PIXI from "pixi.js";
 import {
     createRotationBox, createResizeBox
 } from './createElems';
-import {
-    undoTemplate, redoTemplate
-} from './history';
 
 async function onCardClickDown(event, renderer)
 {
@@ -132,14 +129,6 @@ async function onCardKeyDown(event, renderer) {
                     // X char
                     else if (event.keyCode === 88) {
                         renderer.features.fields.cutField();
-                    }
-                    // Z char
-                    else if (event.keyCode === 89) {
-                        await redoTemplate(renderer);
-                    }
-                    // Z char
-                    else if (event.keyCode === 90) {
-                        await undoTemplate(renderer);
                     }
                 }
 

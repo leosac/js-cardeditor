@@ -70,7 +70,7 @@ function CardSideMenu({t, editor, cardside, canvas}) {
                     <Item onClick={() => editor.undoTemplate()} disabled={editor.state.snapshots.undo.length <= 1}>
                         <span><FontAwesomeIcon icon={["fas", "fa-rotate-left"]} /> {t('menu.undo')}</span>
                     </Item>
-                    <Item onClick={() => editor.redoTemplate()} disabled={editor.state.snapshots.redo.length <= 1}>
+                    <Item onClick={() => editor.redoTemplate()} disabled={editor.state.snapshots.redo.length <= 0}>
                         <span><FontAwesomeIcon icon={["fas", "fa-rotate-right"]} /> {t('menu.redo')}</span>
                     </Item>
                     <Item onClick={() => editor.viewHistory()} disabled={editor.state.snapshots.undo.length <= 1 && editor.state.snapshots.redo.length <= 0}>

@@ -433,9 +433,37 @@ class CardDesigner extends React.Component {
         });
     }
 
+    onUndoRedoKeyDown(event) {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey) {
+            return;
+        }
+        const key = (event.key || '').toLowerCase();
+        const isUndo = key === 'z' && !event.shiftKey;
+        const isRedo = key === 'y' || (key === 'z' && event.shiftKey);
+        if (!isUndo && !isRedo) {
+            return;
+        }
+        // Keep native undo/redo in text inputs and ignore keys while a modal is open
+        const target = event.target;
+        if (target && (target.isContentEditable || $(target).is('input, textarea, select'))) {
+            return;
+        }
+        if (!this.sides.front || this.sides.front.data.preventkeystroke || this.loadingSnapshot) {
+            return;
+        }
+
+        event.preventDefault();
+        if (isUndo) {
+            this.undoTemplate();
+        } else {
+            this.redoTemplate();
+        }
+    }
+
     componentDidMount() {
         $(document).on('keydown', (event) =>
         {
+            this.onUndoRedoKeyDown(event);
             this.getSides.call(this).forEach(sideType => {
                 this.onCardKeyDown(event, this.sides[sideType]);
             });

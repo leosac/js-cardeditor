@@ -28,7 +28,13 @@ async function redoTemplate()
 
 async function loadSnapshot(snapshot)
 {
-    await loadTemplate.call(this, snapshot.content);
+    // Recreating the fields raises change events: they must not be recorded as new snapshots
+    this.loadingSnapshot = true;
+    try {
+        await loadTemplate.call(this, snapshot.content);
+    } finally {
+        this.loadingSnapshot = false;
+    }
 }
 
 function viewHistory()
@@ -107,13 +113,17 @@ function createSnapshot(preview)
 
 function saveCurrentSnapshot()
 {
+    if (this.loadingSnapshot) {
+        return;
+    }
+
     let snapshot = createSnapshot.call(this, true);
     snapshot.date = new Date();
 
     let skip = false;
     if (this.state.snapshots.undo.length > 0) {
         let lastsnapshot = this.state.snapshots.undo[this.state.snapshots.undo.length - 1];
-        if (lastsnapshot.content === snapshot.content) {
+        if (JSON.stringify(lastsnapshot.content) === JSON.stringify(snapshot.content)) {
             // Skip if latest snapshot content is the same
             skip = true;
         } else if (lastsnapshot.date && lastsnapshot.date.getTime() > snapshot.date.getTime() - 500) {
