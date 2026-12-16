@@ -6,12 +6,15 @@
 import $ from "jquery";
 import * as PIXI from "pixi.js";
 import {
-    createRotationBox, createResizeBox
+    createPointBox, createRotationBox, createResizeBox
 } from './createElems';
+import {
+    addDrawingPoint, updateDrawingPreview, getLocalPoints, onPointDragMove, onPointDragEnd
+} from './polygon';
 
 async function onCardClickDown(event, renderer)
 {
-    if (renderer.data.fields.selected.length > 0 && (renderer.data.fields.selected[0].dragging || renderer.data.fields.selected[0].resizing || renderer.data.fields.selected[0].rotating))
+    if (renderer.data.fields.selected.length > 0 && (renderer.data.fields.selected[0].dragging || renderer.data.fields.selected[0].resizing || renderer.data.fields.selected[0].rotating || renderer.data.fields.selected[0].pointedit))
     {
         onDragEnd(event, renderer);
     }
@@ -20,6 +23,12 @@ async function onCardClickDown(event, renderer)
         const position = renderer.graphics.card.toLocal(event.global);
         
         const factorytype = renderer.data.fields.factorytype ?? 'cursor';
+        if (factorytype === 'polygon')
+        {
+            await addDrawingPoint(renderer, position);
+            return;
+        }
+
         if (factorytype === 'cursor')
         {
             if (renderer.graphics.stage.selectarea !== undefined && renderer.graphics.stage.selectarea !== null)
@@ -98,6 +107,11 @@ function onCardMouseMove(event, renderer, topRuler, leftRuler) {
             areaheight = Math.abs(areaheight);
         }
         renderer.graphics.stage.selectarea.rect(areaxpos, areaypos, areawidth, areaheight).fill(0xa8a8a8).stroke({width: 1, color: 0x000000});
+    }
+
+    if (renderer.data.fields.drawing)
+    {
+        updateDrawingPreview(renderer, renderer.graphics.card.toLocal(event.global));
     }
 
     // We forward the event to selected fields
@@ -270,7 +284,15 @@ function onDragEnd(event, renderer) {
             // set the interaction global to null
             f.global = null;
 
-            if (f.resizing || f.rotating)
+            if (f.pointedit)
+            {
+                if (onPointDragEnd(f))
+                {
+                    renderer.features.fields.recreateSelectedField();
+                    changed = true;
+                }
+            }
+            else if (f.resizing || f.rotating)
             {
                 f.resizing = false;
                 f.rotating = false;
@@ -296,7 +318,7 @@ function onDragEnd(event, renderer) {
     renderer.features.fields.cleanHighlights();
 }
 
-function onSelectedSpriteCreated(renderer, selectgraph, boxwidth, boxheight, scale) {
+function onSelectedSpriteCreated(renderer, selectgraph, boxwidth, boxheight, scale, field) {
     if (renderer.data.fields.rotationmode) {
         const rsRightBot = createRotationBox(renderer, 'rightBottom', scale);
         rsRightBot.x = boxwidth - ((rsRightBot.width - 3) / 2);
@@ -317,6 +339,20 @@ function onSelectedSpriteCreated(renderer, selectgraph, boxwidth, boxheight, sca
         rsRightTop.x = boxwidth - ((rsRightTop.width - 3) / 2);
         rsRightTop.y = -((rsRightTop.height + 2) / 2);
         selectgraph.addChild(rsRightTop);
+    } else if (renderer.data.fields.editpoints && field && field.options.type === 'polygon') {
+        const points = getLocalPoints(field.options);
+        // Edge handles first, to keep the corners on top
+        points.forEach((p, index) => {
+            const next = points[(index + 1) % points.length];
+            const middle = createPointBox(renderer, index, true, scale);
+            middle.position.set((p.x + next.x) / 2, (p.y + next.y) / 2);
+            selectgraph.addChild(middle);
+        });
+        points.forEach((p, index) => {
+            const corner = createPointBox(renderer, index, false, scale);
+            corner.position.set(p.x, p.y);
+            selectgraph.addChild(corner);
+        });
     } else {
         const rsRightBot = createResizeBox(renderer, 'rightBottom', scale);
         rsRightBot.x = boxwidth - ((rsRightBot.width - 3) / 2);
@@ -413,6 +449,12 @@ function onRotationStart(event, renderer, position)
 
 function onDragMove(event, renderer, field)
 {
+    if (field.pointedit)
+    {
+        onPointDragMove(renderer, field);
+        return;
+    }
+
     if (field.dragging || field.resizing || field.rotating)
     {
         if (field.global)

@@ -9,12 +9,12 @@ import { withTranslation } from "react-i18next";
 import DesignerModal from "./DesignerModal";
 
 function AddFieldFromList({t, fieldlist, show, editor, onClose, onSubmit}) {
-    const [selectedField, setSelectedField] = useState();
+    const [selected, setSelected] = useState(0);
     const id = useId();
 
     function modalSubmit() {
         if (onSubmit) {
-            onSubmit(selectedField);
+            onSubmit(fieldlist[selected] ?? fieldlist[0]);
         }
         if (onClose) {
             onClose();
@@ -22,13 +22,13 @@ function AddFieldFromList({t, fieldlist, show, editor, onClose, onSubmit}) {
     }
 
     return (
-        <DesignerModal id={`addfieldfromlist-${id}`} show={show} editor={editor} confirm={t('common.add')} title={t('common.add')} onClose={onClose} onSubmit={modalSubmit}>
+        <DesignerModal id={`addfieldfromlist-${id}`} show={show} editor={editor} confirm={t('common.add')} title={t('properties.addfield')} onClose={onClose} onSubmit={modalSubmit}>
             <Form.Group>
                 <Form.Label>{t('common.name')}</Form.Label>
-                <Form.Control as="select" value={selectedField} onChange={e => setSelectedField(e.target.value)}>
-                {fieldlist && fieldlist.map((field) => {
+                <Form.Control as="select" value={selected} onChange={e => setSelected(Number(e.target.value))}>
+                {fieldlist && fieldlist.map((field, index) => {
                     return (
-                        <option key={field._id} value={field._id}>{field.name}</option>
+                        <option key={index} value={index}>{field.name} ({t('create.' + (field.type ?? 'label'))})</option>
                     )
                 })}
                 </Form.Control>

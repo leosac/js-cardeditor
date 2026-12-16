@@ -8,35 +8,47 @@ import { withTranslation } from "react-i18next";
 import { Menu, Item, Separator, useContextMenu } from 'react-contexify';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import ThemeContext from "../ThemeContext";
+import { canEditPoints, startEditPoints } from "../edit/polygon";
 
 function CardSideMenu({t, editor, cardside, canvas}) {
     const theme = React.useContext(ThemeContext);
     const id = React.useId();
-    const sideType = cardside.props.sideType;
+    const { sideType, fieldlist, fieldPicker } = cardside.props;
+    const hasFieldPicker = !!fieldPicker || (Array.isArray(fieldlist) && fieldlist.length > 0);
     const { show } = useContextMenu({id: 'carddesign_menu_' + sideType + '-' + id});
     cardside.showMenu = show;
+    // Menu items must be direct children of the menu, not wrapped in a fragment
+    const selected = cardside.renderer.data.fields.selected;
+    const single = selected.length === 1 ? selected[0] : undefined;
     
     return (
         <div>
             {cardside.renderer.data.fields.selected.length > 0 &&
                 <Menu id={'carddesign_menu_' + sideType + '-' + id} theme={theme}>
-                    {cardside.renderer.data.fields.selected.length === 1 &&
-                        <React.Fragment>
-                            <Item onClick={() => cardside.editField()}>
-                                <span><FontAwesomeIcon icon={["fas", "fa-edit"]} /> {t('menu.edit')}</span>
-                            </Item>
-                            {cardside.renderer.data.fields.selected[0].options.border &&
-                                <Item onClick={() => cardside.editFieldBorder()}>
-                                    <span><FontAwesomeIcon icon={["fas", "fa-border-none"]} /> {t('menu.editborder')}</span>
-                                </Item>
-                            }
-                            <Item onClick={() => cardside.editInternalField()}>
-                                <span><FontAwesomeIcon icon={["fas", "fa-edit"]} /> {t('menu.editinternal')}</span>
-                            </Item>
-                            <Item onClick={() => cardside.editConditionalRenderingField()}>
-                                <span><FontAwesomeIcon icon={["fas", "fa-arrows-to-eye"]} /> {t('menu.editconditional')}</span>
-                            </Item>
-                        </React.Fragment>
+                    {single &&
+                        <Item onClick={() => cardside.editField()}>
+                            <span><FontAwesomeIcon icon={["fas", "fa-edit"]} /> {t('menu.edit')}</span>
+                        </Item>
+                    }
+                    {single && single.options.border &&
+                        <Item onClick={() => cardside.editFieldBorder()}>
+                            <span><FontAwesomeIcon icon={["fas", "fa-border-none"]} /> {t('menu.editborder')}</span>
+                        </Item>
+                    }
+                    {single && canEditPoints(single) &&
+                        <Item onClick={() => startEditPoints(cardside.renderer)}>
+                            <span><FontAwesomeIcon icon={["fas", "fa-draw-polygon"]} /> {t('menu.editpoints')}</span>
+                        </Item>
+                    }
+                    {single &&
+                        <Item onClick={() => cardside.editInternalField()}>
+                            <span><FontAwesomeIcon icon={["fas", "fa-edit"]} /> {t('menu.editinternal')}</span>
+                        </Item>
+                    }
+                    {single &&
+                        <Item onClick={() => cardside.editConditionalRenderingField()}>
+                            <span><FontAwesomeIcon icon={["fas", "fa-arrows-to-eye"]} /> {t('menu.editconditional')}</span>
+                        </Item>
                     }
                     <Separator />
                     <Item onClick={() => cardside.bringToFront()}>
@@ -64,7 +76,7 @@ function CardSideMenu({t, editor, cardside, canvas}) {
 
             {cardside.renderer.data.fields.selected.length === 0 &&
                 <Menu id={'carddesign_menu_' + sideType + '-' + id} theme={theme}>
-                    <Item onClick={({ event }) => cardside.renderer.features.fields.pasteFieldAtMousePos(event, canvas.current)}>
+                    <Item onClick={({ triggerEvent }) => cardside.pasteFieldAtMouse(triggerEvent, canvas)}>
                         <span><FontAwesomeIcon icon={["fas", "fa-paste"]} /> {t('menu.paste')}</span>
                     </Item>
                     <Item onClick={() => editor.undoTemplate()} disabled={editor.state.snapshots.undo.length <= 1}>
@@ -77,9 +89,11 @@ function CardSideMenu({t, editor, cardside, canvas}) {
                         <span><FontAwesomeIcon icon={["fas", "fa-clock-rotate-left"]} /> {t('menu.history')}</span>
                     </Item>
                     <Separator />
-                    <Item onClick={({ event }) => cardside.addFieldFromList(event, canvas.current)}>
-                        <span><FontAwesomeIcon icon={["fas", "fa-list"]} /> {t('menu.addfieldfromlist')}</span>
-                    </Item>
+                    {hasFieldPicker &&
+                        <Item onClick={({ triggerEvent }) => cardside.addFieldFromList(triggerEvent, canvas)}>
+                            <span><FontAwesomeIcon icon={["fas", "fa-list"]} /> {t('menu.addfieldfromlist')}</span>
+                        </Item>
+                    }
                     <Item onClick={() => cardside.editGrid()}>
                         <span><FontAwesomeIcon icon={["fas", "fa-border-all"]} /> {t('menu.viewsettings')}</span>
                     </Item>

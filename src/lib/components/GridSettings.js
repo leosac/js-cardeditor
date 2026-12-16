@@ -12,7 +12,7 @@ import { integerFieldProperty } from "../edit/fields";
 function GridSettings({t, grid, show, editor, onClose, onSubmit}) {
     const [unit, setUnit] = useState(grid.unit);
     const [step, setStep] = useState(grid.step);
-    const [zoom, setZoom] = useState(grid.zoom * 100);
+    const [zoom, setZoom] = useState(Math.round(grid.scale * 100));
     const [columns, setColumns] = useState(grid.columns);
     const [rows, setRows] = useState(grid.rows);
     const [ruler, setRuler] = useState(grid.ruler);
@@ -24,7 +24,7 @@ function GridSettings({t, grid, show, editor, onClose, onSubmit}) {
             onSubmit({
                 unit: unit,
                 step: (step >= 1) ? step : 1,
-                zoom: zoom / 100,
+                scale: (zoom > 0) ? zoom / 100 : 1,
                 columns: columns,
                 rows: rows,
                 ruler: ruler,

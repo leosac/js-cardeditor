@@ -55,10 +55,7 @@ npm start
 npm run test
 ```
 
-The theme regression tests use Node's built-in test runner:
-```bash
-node --test test/theme.test.cjs
-```
+The tests use Node's built-in test runner.
 
 ## Parameters
 Several parameters can be optionally passed to the component.
@@ -66,6 +63,8 @@ Several parameters can be optionally passed to the component.
     - content [`Object`]: Card Template
     - theme [`String`] (`Default: "light"`): Editor appearance, either `"light"` or `"dark"`
     - draggableFields [`Array`] (`{name : String, default_value: String}`): List of draggable fields
+    - fieldlist [`Array`] (`{name: String, type: String, default_value: String}`): Predefined fields offered by "Add field from list..." (more information inside "Predefined fields" section)
+    - fieldPicker [`Component`]: Replace the dialog of "Add field from list..."
     - formatVersion [`String`] (`Default: Undefined`): Force a specific format version for the output (default to latest version)
     - enabledCardSizes [`Object` : Select cards templates you want to authorize. (more informations inside "Card Templates" section)
     - enableDownload [`Boolean`] (`Default: false`): Enable/Disable Download features
@@ -90,6 +89,31 @@ Bootstrap 5.3 or later CSS must be loaded by the embedding application.
 
 For the DOM API, pass `{ theme: "dark" }` to `createCardEditor`, or set
 `data-theme="dark"` on an auto-initialized `.cardeditor` element.
+
+## Predefined fields
+Right-click on an empty area of the card and select "Add field from list..." to add a predefined, already named field.
+A default list is provided (`FirstName`, `LastName`, `Company`, `JobTitle`, `CardNumber` and `Photo`).
+Use `fieldlist` to provide your own, or an empty array to remove the menu entry:
+
+```js
+fieldlist: [
+  { name: "EmployeeId", type: "barcode", default_value: "012345" },
+  { name: "Department" },
+  { name: "Photo", type: "picture" }
+]
+```
+
+`type` is any field type of the card template (default to `label`). `default_value` is optional.
+
+To use your own dialog, set `fieldPicker` to a React component. It receives `show`, `fieldlist`, `editor`, `onClose`
+and `onSubmit`. Call `onSubmit` with the field to add, then `onClose`:
+
+```jsx
+const MyPicker = ({ show, onSubmit, onClose }) => show &&
+  <button type="button" onClick={() => { onSubmit({ name: "Badge", type: "qrcode" }); onClose(); }}>Badge</button>;
+
+<CardDesigner fieldPicker={MyPicker} />
+```
 
 ## Enable Card Sizes
 Parameter `enabledCardSizes` enable/disable templates size.

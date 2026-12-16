@@ -4,13 +4,26 @@
  * @license GNU LGPL version 3
  **/
 
+/**
+ * The selected field may have been changed (resized, points edited...) since its selection:
+ * have the dialogs reinitialized with the current values, not to restore the old ones on submit.
+ */
+function refreshedSelection(renderer, state)
+{
+    return {
+        selectedfield: renderer.data.fields.selected[0].options,
+        selectionrev: state.selectionrev + 1
+    };
+}
+
 function editInternalField()
 {
     if (this.renderer.data.fields.selected.length > 0)
     {
-        this.setState({
+        this.setState(state => ({
+            ...refreshedSelection(this.renderer, state),
             show_field: true
-        });
+        }));
         this.renderer.sortByZIndex();
     }
 }
@@ -40,9 +53,11 @@ function editField()
 {
     if (this.renderer.data.fields.selected.length > 0)
     {
-        let newstate = {};
-        newstate['show_field_' + this.renderer.data.fields.selected[0].options.type]  = true;
-        this.setState(newstate);
+        const type = this.renderer.data.fields.selected[0].options.type;
+        this.setState(state => ({
+            ...refreshedSelection(this.renderer, state),
+            ['show_field_' + type]: true
+        }));
     }
 }
 
@@ -62,40 +77,52 @@ function floatFieldProperty(v) {
     return parseFloat(v);
 }
 
+/**
+ * Card position of a mouse event. Canvas pixels are scaled by the zoom, unlike card positions.
+ */
+function getCardPosition(renderer, ev, canvas)
+{
+    const pos = renderer.features.fields.getMousePos(canvas.current, ev);
+    const scale = renderer.data.grid.scale || 1;
+    return {
+        x: Math.max(pos.x / scale - renderer.graphics.card.x, 0),
+        y: Math.max(pos.y / scale - renderer.graphics.card.y, 0)
+    };
+}
+
+function pasteFieldAtMouse(ev, canvas)
+{
+    const pos = getCardPosition(this.renderer, ev, canvas);
+    return this.renderer.features.fields.pasteField(pos.x, pos.y);
+}
+
 function addFieldFromList(ev, canvas)
 {
-    const pos = this.renderer.features.fields.getMousePos(canvas.current, ev);
+    const pos = getCardPosition(this.renderer, ev, canvas);
     this.setState({
-        add_x: pos.x - this.renderer.graphics.card.x,
-        add_y: pos.y -  this.renderer.graphics.card.y,
+        add_x: pos.x,
+        add_y: pos.y,
         show_addfieldfromlist: true
     });
 }
 
 async function addFieldFromListConfirm(f)
 {
-    const cardRef = this.renderer.graphics.card;
-    let printField = this.props.fieldlist.findOne({_id: f.id});
-    if (printField)
+    if (!f)
     {
-        let field = await this.renderer.features.fields.createField(
-            {type: printField.type},
-            {x: this.state.add_x, y: this.state.add_y}
-        );
-        field.options.name = printField.name;
-        if (printField.type === 'label')
-        {
-            field.options.value = '<<' + printField.name + '>>';
-            cardRef.removeChild(field);
-            field.options.type = printField.type;
-            field = await this.renderer.features.fields.createField(
-                field.options,
-                {x: field.options.x, y: field.options.y}
-            );
-            this.renderer.features.fields.addFieldToCard(field);
-            this.renderer.handleOnChange();
-        }
+        return;
     }
+
+    const options = {type: f.type ?? 'label', name: f.name};
+    if (f.default_value !== undefined)
+    {
+        options.value = f.default_value;
+    }
+    else if (options.type === 'label')
+    {
+        options.value = '<<' + f.name + '>>';
+    }
+    await this.renderer.features.fields.createField(options, {x: this.state.add_x, y: this.state.add_y});
 }
 
 function bringToFront()
@@ -126,5 +153,5 @@ function sendToBack()
 }
 
 export {
-    editField, editFieldBorder, editInternalField, editConditionalRenderingField, addFieldFromList, addFieldFromListConfirm, integerFieldProperty, floatFieldProperty, bringToFront, sendToBack
+    editField, editFieldBorder, editInternalField, editConditionalRenderingField, addFieldFromList, addFieldFromListConfirm, pasteFieldAtMouse, integerFieldProperty, floatFieldProperty, bringToFront, sendToBack
 }

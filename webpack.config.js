@@ -25,11 +25,16 @@ module.exports = (env, argv) => {
         template: './public/index.html'
       })
     ],
+    // The library is shipped as a single, not minified bundle: only warn if it grows well beyond its usual size
+    performance: {
+      maxAssetSize: 12 * 1024 * 1024,
+      maxEntrypointSize: 12 * 1024 * 1024
+    },
     module: {
       rules: [
         {
           test: /\.m?js$/,
-          exclude: /node_modules/,
+          include: path.resolve(__dirname, 'src'),
           use: {
             loader: 'babel-loader',
             options: {
@@ -43,10 +48,6 @@ module.exports = (env, argv) => {
         {
           test: /\.css$/i,
           use: ["style-loader", "css-loader"],
-        },
-        {
-          test: /src\/locales\/*\/.json/,
-          loader: "@alienfast/i18next-loader",
         }
       ],
     },

@@ -31,6 +31,8 @@
     "rectangle": "Rectangle",
     "circle": "Cercle",
     "triangle": "Triangle",
+    "polygon": "Forme libre",
+    "polygon_help": "Cliquez sur la carte pour placer chaque point. Cliquez sur le premier point ou appuyez sur Entrée pour fermer la forme, Échap pour annuler.",
     "download": "Télécharger",
     "download_template": "Télécharger le modèle",
     "download_image": "Télécharger en tant qu'image",
@@ -115,6 +117,7 @@
     "prop_fingerprint": "Propriétés des empreintes",
     "prop_circle": "Propriétés du cercle",
     "prop_triangle": "Propriétés du triangle",
+    "prop_polygon": "Propriétés de la forme libre",
     "prop_pdf417": "Propriétés du Pdf417",
     "prop_datamatrix": "Propriétés du DataMatrix",
     "prop_datamatrix_symbolSize": "Taille",
@@ -146,7 +149,6 @@
     "target_property_value": "Valeur",
     "addentry": "Ajouter une nouvelle condition",
     "addfield": "Ajouter un champ",
-    "printfields": "Champs à imprimer",
     "currentimage": "Image actuelle",
     "prop_border": "Bordure",
     "keepFieldSize": "Conserver la taille du champ actuel"
@@ -235,6 +237,7 @@
   "menu": {
     "edit": "Propriétés",
     "editborder": "Propriétés de la bordure",
+    "editpoints": "Modifier les points",
     "editinternal": "Propriétés internes",
     "editconditional": "Rendu conditionnel",
     "cut": "Couper",

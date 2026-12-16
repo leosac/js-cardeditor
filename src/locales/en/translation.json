@@ -31,6 +31,8 @@
     "rectangle": "Rectangle",
     "circle": "Circle",
     "triangle": "Triangle",
+    "polygon": "Free shape",
+    "polygon_help": "Click on the card to place each point. Click on the first point or press Enter to close the shape, Escape to cancel.",
     "download": "Download",
     "download_template": "Download template",
     "download_image": "Download image",
@@ -115,6 +117,7 @@
     "prop_fingerprint": "Fingerprint properties",
     "prop_circle": "Circle Properties",
     "prop_triangle": "Triangle Properties",
+    "prop_polygon": "Free Shape Properties",
     "prop_pdf417": "Pdf417 Properties",
     "prop_datamatrix": "DataMatrix Properties",
     "prop_datamatrix_symbolSize": "Size",
@@ -146,7 +149,6 @@
     "target_property_value": "Value",
     "addentry": "Add new entry",
     "addfield": "Add Field",
-    "printfields": "Print Fields",
     "currentimage": "Current image",
     "prop_border": "Border",
     "keepFieldSize": "Keep current field size"
@@ -235,6 +237,7 @@
   "menu": {
     "edit": "Edit Properties",
     "editborder": "Edit Border Properties",
+    "editpoints": "Edit Points",
     "editinternal": "Edit Internal Properties",
     "editconditional": "Conditional Rendering",
     "cut": "Cut",

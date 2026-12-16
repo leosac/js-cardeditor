@@ -46,7 +46,7 @@ function FieldProperties({t, field, show, editor, onClose, onSubmit}) {
         <DesignerModal id={`field_properties-${id}`} show={show} editor={editor} confirm={t('properties.update')} title={t('properties.prop_internal')} onClose={onClose} onSubmit={modalSubmit}>
             <Form.Group>
                 <Form.Label>{t('properties.name')}</Form.Label>
-                <Form.Control type="text" placeholder="Name" value={name} onChange={e => setName(e.target.value)} />
+                <Form.Control type="text" placeholder="Name" value={name ?? ''} onChange={e => setName(e.target.value)} />
             </Form.Group>
             <Form.Group>
                 <Form.Label>{t('properties.height')}</Form.Label>

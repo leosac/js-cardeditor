@@ -7,14 +7,15 @@ import React from "react";
 import { withTranslation } from "react-i18next";
 import { CardRenderer } from "@leosac/cardrendering";
 import { onCardClickUp, onCardClickDown, onCardMouseMove, onDragStart, onDragEnd, onDragMove, onSelectedSpriteCreated } from "../edit/onEvent";
-import { editField, editFieldBorder, editInternalField, editConditionalRenderingField, addFieldFromList, addFieldFromListConfirm, bringToFront, sendToBack, } from '../edit/fields';
+import { editField, editFieldBorder, editInternalField, editConditionalRenderingField, addFieldFromList, addFieldFromListConfirm, pasteFieldAtMouse, bringToFront, sendToBack, } from '../edit/fields';
 import { editGrid, editGridConfirm } from '../edit/grid';
+import { stopEditPoints } from '../edit/polygon';
 import { editBackground } from '../edit/card';
 import GridSettings from "./GridSettings";
 import FieldProperties from "./FieldProperties";
 import FieldBorderProperties from "./FieldBorderProperties";
 import { BarcodeProperties, CircleProperties, DataMatrixProperties, FingerprintProperties, LabelProperties,
-    Pdf417Properties, PictureProperties, QrCodeProperties, RectangleProperties, TriangleProperties} from "./Fields";
+    Pdf417Properties, PictureProperties, QrCodeProperties, RectangleProperties, TriangleProperties, PolygonProperties} from "./Fields";
 import ConditionalRendering from "./ConditionalRendering";
 import BackgroundProperties from "./BackgroundProperties";
 import AddFieldFromList from "./AddFieldFromList";
@@ -49,12 +50,14 @@ class CardSide extends React.Component {
         this.editFieldBorder = editFieldBorder.bind(this);
         this.addFieldFromList = addFieldFromList.bind(this);
         this.addFieldFromListConfirm = addFieldFromListConfirm.bind(this);
+        this.pasteFieldAtMouse = pasteFieldAtMouse.bind(this);
         this.bringToFront = bringToFront.bind(this);
         this.sendToBack = sendToBack.bind(this);
 
         this.id = createSideId();
         this.state = {
             selectedfield: undefined,
+            selectionrev: 0,
 
             show_field: false,
             show_fieldborder: false,
@@ -67,6 +70,7 @@ class CardSide extends React.Component {
             show_field_rectangle: false,
             show_field_circle: false,
             show_field_triangle: false,
+            show_field_polygon: false,
             show_field_fingerprint: false,
             show_conditionalrendering: false,
             show_background: false,
@@ -101,6 +105,7 @@ class CardSide extends React.Component {
     }
 
     handleSelectionChanged(cardside, selection) {
+        stopEditPoints(cardside.renderer);
         cardside.setState({selectedfield: selection.length > 0 ? selection[0].options : null});
     }
 
@@ -149,12 +154,13 @@ class CardSide extends React.Component {
 
     render() {
         const { editor, sideType } = this.props;
+        const FieldPicker = this.props.fieldPicker ?? AddFieldFromList;
         return (
             <div>
                 <canvas ref={this.canvasRef} className="carddesign" id={`carddesign_${sideType}-${this.id}`} onContextMenu={(e) => this.handleContextMenu.call(this, e)}></canvas>
                 <CardSideMenu editor={editor} renderer={this.renderer} cardside={this} canvas={this.canvasRef} />
                 {this.state.selectedfield &&
-                    <React.Fragment>
+                    <React.Fragment key={this.state.selectionrev}>
                         <FieldProperties show={this.state.show_field} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field: false})} onSubmit={(options) => this.updateSelectedField(options)} />
                         {this.state.selectedfield.border &&
                             <FieldBorderProperties show={this.state.show_fieldborder} editor={editor} border={this.state.selectedfield.border} onClose={() => this.setState({show_fieldborder: false})} onSubmit={(border) => this.updateSelectedField({border: border})} />
@@ -170,13 +176,14 @@ class CardSide extends React.Component {
                         <RectangleProperties show={this.state.show_field_rectangle} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field_rectangle: false})} onSubmit={(options) => this.updateSelectedField(options)} />
                         <CircleProperties show={this.state.show_field_circle} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field_circle: false})} onSubmit={(options) => this.updateSelectedField(options)} />
                         <TriangleProperties show={this.state.show_field_triangle} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field_triangle: false})} onSubmit={(options) => this.updateSelectedField(options)} />
+                        <PolygonProperties show={this.state.show_field_polygon} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field_polygon: false})} onSubmit={(options) => this.updateSelectedField(options)} />
                     </React.Fragment>
                 }
                 {this.renderer.graphics.card &&
                     <React.Fragment>
                         <BackgroundProperties show={this.state.show_background} editor={editor} background={this.renderer.graphics.card.options.background} onClose={() => this.setState({show_background: false})} onSubmit={background => this.updateBackground(background)} />
                         <GridSettings show={this.state.show_gridsettings} editor={editor} grid={this.renderer.data.grid} onClose={() => this.setState({show_gridsettings: false})} onSubmit={(grid) => this.editGridConfirm(grid)} />
-                        <AddFieldFromList show={this.state.show_addfieldfromlist} editor={editor} fieldlist={this.props.fieldlist} onClose={() => this.setState({show_addfieldfromlist: false})} onSubmit={(field) => this.addFieldFromListConfirm(field)} />
+                        <FieldPicker show={this.state.show_addfieldfromlist} editor={editor} fieldlist={this.props.fieldlist} onClose={() => this.setState({show_addfieldfromlist: false})} onSubmit={(field) => this.addFieldFromListConfirm(field)} />
                     </React.Fragment>
                 }
             </div>

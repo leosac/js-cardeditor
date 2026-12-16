@@ -60,10 +60,10 @@ async function loadDesigner() {
         './DesignerModal': ({ show, children }) => show ? React.createElement('div', { className: 'remove-back-modal' }, children) : null,
         '@fortawesome/react-fontawesome': { FontAwesomeIcon: () => null }
     };
-    for (const name of ['card', 'grid', 'onEvent', 'history', 'print', 'download', 'xml', 'json']) {
+    for (const name of ['card', 'grid', 'onEvent', 'history', 'print', 'polygon', 'download', 'xml', 'json']) {
         mocks['../edit/' + name] = new Proxy({}, { get: (_, key) => key === '__esModule' ? false : noop });
     }
-    return (await load('src\\lib\\components\\CardDesigner.js', mocks)).default;
+    return (await load('src/lib/components/CardDesigner.js', mocks)).default;
 }
 
 test('light is the default, dark is scoped, and changing themes preserves editor state', async () => {
@@ -157,7 +157,7 @@ test('unsupported themes fail explicitly', async () => {
 });
 
 test('portaled dialogs follow theme updates', async () => {
-    const DesignerModal = (await load('src\\lib\\components\\DesignerModal.js', {
+    const DesignerModal = (await load('src/lib/components/DesignerModal.js', {
         'react-i18next': translate,
         '../ThemeContext': ThemeContext,
         jquery: () => ({ draggable: noop })
@@ -174,9 +174,10 @@ test('portaled dialogs follow theme updates', async () => {
 });
 
 test('both context menu branches receive the selected theme', async () => {
-    const CardSideMenu = (await load('src\\lib\\components\\CardSideMenu.js', {
+    const CardSideMenu = (await load('src/lib/components/CardSideMenu.js', {
         'react-i18next': translate,
         '../ThemeContext': ThemeContext,
+        '../edit/polygon': { canEditPoints: () => false, startEditPoints: noop },
         '@fortawesome/react-fontawesome': { FontAwesomeIcon: () => null },
         'react-contexify': {
             Menu: ({ theme, children }) => React.createElement('div', { 'data-menu-theme': theme }, children),
@@ -198,13 +199,14 @@ test('both context menu branches receive the selected theme', async () => {
 });
 
 async function loadCardSide(globals = {}) {
-    return (await load('src\\lib\\components\\CardSide.js', {
+    return (await load('src/lib/components/CardSide.js', {
         'react-i18next': translate,
         '@leosac/cardrendering': { CardRenderer: class { constructor() { this.graphics = {}; } } },
         '../edit/onEvent': new Proxy({}, { get: () => noop }),
         '../edit/fields': new Proxy({}, { get: () => noop }),
         '../edit/grid': new Proxy({}, { get: () => noop }),
         '../edit/card': new Proxy({}, { get: () => noop }),
+        '../edit/polygon': new Proxy({}, { get: () => noop }),
         './GridSettings': () => null,
         './FieldProperties': () => null,
         './FieldBorderProperties': () => null,
@@ -231,6 +233,19 @@ test('card sides use UUIDs when available and unique fallback IDs otherwise', as
         assert.notEqual(first.id, second.id);
         assert.equal(first.render().props.children[0].props.id, `carddesign_front-${first.id}`);
     }
+});
+
+test('the embedding application can replace the field picker', async () => {
+    const CardSide = await loadCardSide({ crypto: undefined });
+    const MyPicker = () => null;
+    const findPicker = props => {
+        const side = new CardSide({ editor: { sides: {} }, sideType: 'front', fieldlist: [{ name: 'Badge' }], ...props });
+        side.renderer = { graphics: { card: { options: {} } }, data: {} };
+        const dialogs = side.render().props.children.at(-1).props.children;
+        return dialogs.find(dialog => dialog.props.fieldlist);
+    };
+    assert.equal(findPicker({ fieldPicker: MyPicker }).type, MyPicker);
+    assert.notEqual(findPicker({}).type, MyPicker);
 });
 
 test('changing the background preserves card fields', async () => {
@@ -270,7 +285,7 @@ test('changing the background preserves card fields', async () => {
 
 test('image editing receives a dark palette and restores its default light palette', async () => {
     let imageTheme;
-    const ImageEditor = (await load('src\\lib\\components\\ImageEditor.js', {
+    const ImageEditor = (await load('src/lib/components/ImageEditor.js', {
         'react-i18next': translate,
         '../ThemeContext': ThemeContext,
         'react-filerobot-image-editor': {
@@ -291,11 +306,11 @@ test('image editing receives a dark palette and restores its default light palet
 
 test('the DOM API accepts both data-theme and explicit theme options', async () => {
     const calls = [];
-    const { createCardEditor } = await load('src\\lib\\dom.js', {
+    const { createCardEditor } = await load('src/lib/dom.js', {
         '../pixi-init': {},
         '../i18n': {},
         './index': { CardDesigner: () => null }
-    }, { ReactDOM: { render: element => calls.push(element.props) } });
+    }, { ReactDOM: { createRoot: () => ({ render: element => calls.push(element.props) }) } });
     const container = document.createElement('div');
     createCardEditor(container);
     assert.equal(calls.at(-1).theme, 'light');

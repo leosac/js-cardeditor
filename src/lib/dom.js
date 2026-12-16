@@ -5,6 +5,9 @@ import { CardDesigner } from "./index";
 
 void pixiEventsLoaded;
 
+// React root of each container, to update it when the editor is created again on the same container
+const roots = new WeakMap();
+
 function createCardEditor(domContainer, props) {
   if (props === undefined) {
     props = {
@@ -17,7 +20,10 @@ function createCardEditor(domContainer, props) {
     };
   }
   const el = React.createElement(CardDesigner, props);
-  ReactDOM.render(el, domContainer);
+  if (!roots.has(domContainer)) {
+    roots.set(domContainer, ReactDOM.createRoot(domContainer));
+  }
+  roots.get(domContainer).render(el);
   return el;
 }
 

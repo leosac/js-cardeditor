@@ -41,6 +41,9 @@ function parseConditionalRenderingEntries($xml)
     return entries;
 }
 
+// Field types supported by the DPF format
+const DPF_FIELD_TYPES = ['label', 'picture', 'barcode', 'qrcode', 'pdf417', 'datamatrix', 'fingerprint', 'rectangle', 'circle'];
+
 //Used for compatibility between pre format version 4.0.0.0
 function getBorderWidth(field)
 {
@@ -108,6 +111,10 @@ function toDPF()
                 for (var f = 0; f < cardRef.children.length; ++f) {
                     var child = cardRef.getChildAt(f);
                     if (child.options !== undefined && child.options.type !== undefined) {
+                        if (!DPF_FIELD_TYPES.includes(child.options.type)) {
+                            console.warn('Field type not supported by the DPF format, field skipped.', child.options.type);
+                            continue;
+                        }
                         let value = child.options.value;
                         if (child.options.type === 'picture') {
                             if (value !== undefined && value.length > 0) {

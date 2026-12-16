@@ -6,6 +6,8 @@
 import { useContext, useState, useRef } from 'react';
 import { withTranslation } from "react-i18next";
 import FilerobotImageEditor, { TABS } from 'react-filerobot-image-editor';
+import { StyleSheetManager } from 'styled-components';
+import isPropValid from '@emotion/is-prop-valid';
 import ThemeContext from "../ThemeContext";
 
 const darkTheme = {
@@ -36,6 +38,11 @@ const darkTheme = {
         'borders-strong': '#6c757d'
     }
 };
+
+// The image editor relies on styled-components to not send its styling props to the DOM, which is opt-in since v6
+function shouldForwardProp(prop, target) {
+    return typeof target !== 'string' || isPropValid(prop);
+}
 
 function ImageEditor({t, image, onChange}) {
     const theme = useContext(ThemeContext);
@@ -77,6 +84,7 @@ function ImageEditor({t, image, onChange}) {
                 </div>
             }
             {showEditor &&
+                <StyleSheetManager shouldForwardProp={shouldForwardProp}>
                 <FilerobotImageEditor
                     theme={theme === 'dark' ? darkTheme : undefined}
                     source={image}
@@ -95,6 +103,7 @@ function ImageEditor({t, image, onChange}) {
                         ]
                     }}
                 />
+                </StyleSheetManager>
             }
         </div>
     );

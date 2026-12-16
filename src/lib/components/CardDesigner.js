@@ -21,6 +21,9 @@ import {
     printCardConfirm, printCard, printTemplate, getAllNamedFields
 } from '../edit/print';
 import {
+    finishDrawing, cancelDrawing
+} from '../edit/polygon';
+import {
     downloadTemplate, downloadImage
 } from '../edit/download';
 import {
@@ -197,7 +200,14 @@ class CardDesigner extends React.Component {
     }
 
     changeFactory(factorytype, sideType) {
-        this.sides[sideType].data.fields.factorytype = factorytype;
+        const renderer = this.sides[sideType];
+        cancelDrawing(renderer);
+        if (factorytype === 'polygon') {
+            // Keep the selection handles and the keyboard focus out of the way while drawing
+            renderer.features.fields.unselectField();
+            $(':focus').trigger('blur');
+        }
+        renderer.data.fields.factorytype = factorytype;
         this.setState({
             factorytype: factorytype
         });
@@ -320,6 +330,9 @@ class CardDesigner extends React.Component {
     }
 
     selectSideTab(key) {
+        if (this.state.factorytype === 'polygon') {
+            this.changeFactory('cursor', this.state.activeSide);
+        }
         if (key === 'add_back') {
             this.changeHasBack(true);
             this.setState({ activeSide: 'back' });
@@ -460,11 +473,34 @@ class CardDesigner extends React.Component {
         }
     }
 
+    /**
+     * Keys handled while drawing a free shape: Enter to close it, Escape to cancel it.
+     */
+    onDrawingKeyDown(event, sideType) {
+        const renderer = this.sides[sideType];
+        if (!renderer || renderer.data.fields.factorytype !== 'polygon' || renderer.data.preventkeystroke) {
+            return;
+        }
+        if ($(event.target).is('input, textarea, select')) {
+            return;
+        }
+
+        if (event.key === 'Enter') {
+            // Do not activate the focused element, such as the menu entry used to start drawing
+            event.preventDefault();
+            finishDrawing(renderer);
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            this.changeFactory('cursor', sideType);
+        }
+    }
+
     componentDidMount() {
         $(document).on('keydown', (event) =>
         {
             this.onUndoRedoKeyDown(event);
             this.getSides.call(this).forEach(sideType => {
+                this.onDrawingKeyDown(event, sideType);
                 this.onCardKeyDown(event, this.sides[sideType]);
             });
         });
@@ -594,7 +630,7 @@ class CardDesigner extends React.Component {
                             <OverlayTrigger placement="right" overlay={<Tooltip data-bs-theme={theme}>{t('create.name_help')}</Tooltip>}>
                                 <Form.Group className="col-md-12">
                                     <Form.Label>{t('create.name')}</Form.Label>
-                                    <Form.Control type="text" placeholder={t('create.name_default')} value={this.state.name} onChange={e => this.changeName(e.target.value)} />
+                                    <Form.Control type="text" placeholder={t('create.name_default')} value={this.state.name ?? ''} onChange={e => this.changeName(e.target.value)} />
                                 </Form.Group>
                             </OverlayTrigger>
                         </div>
@@ -691,6 +727,7 @@ class CardDesigner extends React.Component {
                                                         <NavDropdown.Item id={sideType + '_factory_rectangle'} href="#barcode" onClick={() => this.changeFactory('rectangle', sideType)}  active={this.state.factorytype === 'rectangle'}><div style={{display: 'inline-block', backgroundColor: '#777', width: '1em', height: '1em', verticalAlign: 'middle'}}></div> {t('create.rectangle')}</NavDropdown.Item>
                                                         <NavDropdown.Item id={sideType + '_factory_circle'} href="#qrcode" onClick={() => this.changeFactory('circle', sideType)} active={this.state.factorytype === 'circle'}><div style={{display: 'inline-block', backgroundColor: '#777', width: '1em', height: '1em', verticalAlign: 'middle', WebkitBorderRadius: '100px', MozBorderRadius: '0.5em', OBorderRadius: '0.5em', borderRadius: '0.5em'}}></div> {t('create.circle')}</NavDropdown.Item>
                                                         <NavDropdown.Item id={sideType + '_factory_triangle'} href="#datamatrix" onClick={() => this.changeFactory('triangle', sideType)} active={this.state.factorytype === 'triangle'}><div style={{display: 'inline-block', width: 0, height: 0, borderLeft: '0.5em solid transparent', borderRight: '0.5em solid transparent', borderBottom: '1em solid #777', verticalAlign: 'middle' }}></div> {t('create.triangle')}</NavDropdown.Item>
+                                                        <NavDropdown.Item id={sideType + '_factory_polygon'} href="#polygon" onClick={() => this.changeFactory('polygon', sideType)} active={this.state.factorytype === 'polygon'}><FontAwesomeIcon icon={["fas", "fa-draw-polygon"]} /> {t('create.polygon')}</NavDropdown.Item>
                                                     </NavDropdown>
                                                     <NavDropdown title={(<span><FontAwesomeIcon icon={["fas", "fa-barcode"]} /> {t('common.codes')}</span>)}>
                                                         <NavDropdown.Item id={sideType + '_factory_barcode'} href="#barcode" onClick={() => this.changeFactory('barcode', sideType)}  active={this.state.factorytype === 'barcode'}><FontAwesomeIcon icon={["fas", "fa-barcode"]} /> {t('create.barcode')}</NavDropdown.Item>
@@ -725,10 +762,13 @@ class CardDesigner extends React.Component {
                                             </Navbar.Collapse>
                                         </Container>
                                     </Navbar>
+                                    {this.state.factorytype === 'polygon' &&
+                                        <p className="text-center text-muted">{t('create.polygon_help')}</p>
+                                    }
                         
                                     <div className="row">
                                         <div className="col-md-12 text-center">
-                                            <CardSide sideType={sideType} editor={this} fieldlist={this.props.fieldlist} />
+                                            <CardSide sideType={sideType} editor={this} fieldlist={this.props.fieldlist} fieldPicker={this.props.fieldPicker} />
                                         </div>
                                     </div>
                                 </Tab>
@@ -827,6 +867,14 @@ CardDesigner.defaultProps = {
         res_16to9 : true,
         custom: true
     },
+    fieldlist: [
+        { name: 'FirstName', type: 'label' },
+        { name: 'LastName', type: 'label' },
+        { name: 'Company', type: 'label' },
+        { name: 'JobTitle', type: 'label' },
+        { name: 'CardNumber', type: 'label' },
+        { name: 'Photo', type: 'picture' }
+    ],
     enableUnprintable: false,
     enableName: true,
     enableLoad: true,
