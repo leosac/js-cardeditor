@@ -22,9 +22,11 @@ function FieldProperties({t, field, show, editor, onClose, onSubmit}) {
     const [zIndex, setZIndex] = useState(field.zIndex);
     const [rotation, setRotation] = useState(field.rotation);
     const [useMacros, setUseMacros] = useState(field.useMacros);
+    const [opacity, setOpacity] = useState(Math.round((field.opacity ?? 1) * 100));
     const id = useId();
 
     function modalSubmit() {
+        const percent = Math.min(Math.max(parseFloat(opacity), 0), 100);
         if (onSubmit) {
             onSubmit({
                 name: name,
@@ -34,7 +36,8 @@ function FieldProperties({t, field, show, editor, onClose, onSubmit}) {
                 y: y,
                 zIndex: zIndex,
                 rotation: rotation,
-                useMacros: useMacros
+                useMacros: useMacros,
+                opacity: percent < 100 ? percent / 100 : undefined
             });
         }
         if (onClose) {
@@ -50,19 +53,19 @@ function FieldProperties({t, field, show, editor, onClose, onSubmit}) {
             </Form.Group>
             <Form.Group>
                 <Form.Label>{t('properties.height')}</Form.Label>
-                <Form.Control type="number" placeholder="0" value={height} onChange={e => setHeight(floatFieldProperty(e.target.value))} />
+                <Form.Control type="number" placeholder="0" value={height} disabled={!!field.locked} onChange={e => setHeight(floatFieldProperty(e.target.value))} />
             </Form.Group>
             <Form.Group>
                 <Form.Label>{t('properties.width')}</Form.Label>
-                <Form.Control type="number" placeholder="0" value={width} onChange={e => setWidth(floatFieldProperty(e.target.value))} />
+                <Form.Control type="number" placeholder="0" value={width} disabled={!!field.locked} onChange={e => setWidth(floatFieldProperty(e.target.value))} />
             </Form.Group>
             <Form.Group>
                 <Form.Label>{t('properties.x')}</Form.Label>
-                <Form.Control type="number" placeholder="0" value={x} onChange={e => setX(floatFieldProperty(e.target.value))} />
+                <Form.Control type="number" placeholder="0" value={x} disabled={!!field.locked} onChange={e => setX(floatFieldProperty(e.target.value))} />
             </Form.Group>
             <Form.Group>
                 <Form.Label>{t('properties.y')}</Form.Label>
-                <Form.Control type="number" placeholder="0" value={y} onChange={e => setY(floatFieldProperty(e.target.value))} />
+                <Form.Control type="number" placeholder="0" value={y} disabled={!!field.locked} onChange={e => setY(floatFieldProperty(e.target.value))} />
             </Form.Group>
             <Form.Group>
                 <Form.Label>{t('properties.z')}</Form.Label>
@@ -70,10 +73,14 @@ function FieldProperties({t, field, show, editor, onClose, onSubmit}) {
             </Form.Group>
             <Form.Group>
                 <Form.Label>{t('properties.rotation')}</Form.Label>
-                <Form.Control type="number" placeholder="0" max="360" min="-360" value={rotation} onChange={e => setRotation(floatFieldProperty(e.target.value))} />
+                <Form.Control type="number" placeholder="0" max="360" min="-360" value={rotation} disabled={!!field.locked} onChange={e => setRotation(floatFieldProperty(e.target.value))} />
+            </Form.Group>
+            <Form.Group controlId={`${id}-opacity`}>
+                <Form.Label>{t('properties.opacity')}</Form.Label>
+                <Form.Control type="number" min="0" max="100" value={opacity} onChange={e => setOpacity(e.target.value)} />
             </Form.Group>
             <Form.Group>
-            <Form.Check type="checkbox" checked={useMacros} onChange={e => setUseMacros(e.target.checked)} />
+            <Form.Check type="checkbox" checked={useMacros} disabled={!!field.content} onChange={e => setUseMacros(e.target.checked)} />
                 <OverlayTrigger placement="right" overlay={<Tooltip data-bs-theme={theme}>{t('macros.tooltip')}</Tooltip>}>
                     <Form.Check.Label>
                         {t('properties.usemacros')}

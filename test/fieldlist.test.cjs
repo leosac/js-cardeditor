@@ -83,11 +83,13 @@ test('picked and pasted fields are added at the clicked position', async () => {
     await addFieldFromListConfirm.call(side, { name: 'LastName' });
     await addFieldFromListConfirm.call(side, { name: 'Photo', type: 'picture' });
     await addFieldFromListConfirm.call(side, { name: 'Id', type: 'barcode', default_value: '42' });
+    await addFieldFromListConfirm.call(side, { name: 'Contact', type: 'qrcode', content: { type: 'vcard', firstName: '%%FirstName' } });
     await addFieldFromListConfirm.call(side, undefined);
     assert.deepEqual(created.map(c => c.options), [
         { type: 'label', name: 'LastName', value: '<<LastName>>' },
         { type: 'picture', name: 'Photo' },
-        { type: 'barcode', name: 'Id', value: '42' }
+        { type: 'barcode', name: 'Id', value: '42' },
+        { type: 'qrcode', name: 'Contact', content: { type: 'vcard', firstName: '%%FirstName' } }
     ]);
     assert.ok(created.every(c => c.position.x === 100 && c.position.y === 50));
 

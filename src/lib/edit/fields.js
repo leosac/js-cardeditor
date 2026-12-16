@@ -4,6 +4,8 @@
  * @license GNU LGPL version 3
  **/
 
+import { refreshSelectedSprites, stopEditPoints } from './polygon';
+
 /**
  * The selected field may have been changed (resized, points edited...) since its selection:
  * have the dialogs reinitialized with the current values, not to restore the old ones on submit.
@@ -32,9 +34,10 @@ function editFieldBorder()
 {
     if (this.renderer.data.fields.selected.length > 0)
     {
-        this.setState({
+        this.setState(state => ({
+            ...refreshedSelection(this.renderer, state),
             show_fieldborder: true
-        });
+        }));
         this.renderer.sortByZIndex();
     }
 }
@@ -43,9 +46,10 @@ function editConditionalRenderingField()
 {
     if (this.renderer.data.fields.selected.length > 0)
     {
-        this.setState({
+        this.setState(state => ({
+            ...refreshedSelection(this.renderer, state),
             show_conditionalrendering: true
-        });
+        }));
     }
 }
 
@@ -75,6 +79,25 @@ function floatFieldProperty(v) {
     }
 
     return parseFloat(v);
+}
+
+/**
+ * Optional size: undefined, so not saved in the template, unless it is a positive number.
+ */
+function positiveFieldProperty(v) {
+    const number = parseFloat(v);
+    return number > 0 ? number : undefined;
+}
+
+/**
+ * Names of the card data known by the editor, which can be used as variables.
+ */
+function getVariableNames(editor) {
+    const names = [...(editor.props.fieldlist ?? []), ...editor.getAllNamedFields()]
+        // Variables are made of letters, digits and underscores only
+        .filter(field => !['picture', 'fingerprint'].includes(field.type) && /^\w+$/.test(field.name))
+        .map(field => field.name);
+    return [...new Map(names.map(name => [name.toLowerCase(), name])).values()];
 }
 
 /**
@@ -114,7 +137,12 @@ async function addFieldFromListConfirm(f)
     }
 
     const options = {type: f.type ?? 'label', name: f.name};
-    if (f.default_value !== undefined)
+    if (f.content)
+    {
+        // The value is generated from it
+        options.content = {...f.content};
+    }
+    else if (f.default_value !== undefined)
     {
         options.value = f.default_value;
     }
@@ -152,6 +180,24 @@ function sendToBack()
     }
 }
 
+/**
+ * Lock the selected fields, or unlock them if they all are locked.
+ */
+function toggleLock()
+{
+    const selected = this.renderer.data.fields.selected;
+    if (selected.length > 0)
+    {
+        const locked = !selected.every(field => field.options.locked);
+        stopEditPoints(this.renderer);
+        selected.forEach(field => {
+            field.options.locked = locked || undefined;
+        });
+        refreshSelectedSprites(this.renderer);
+        this.renderer.handleOnChange();
+    }
+}
+
 export {
-    editField, editFieldBorder, editInternalField, editConditionalRenderingField, addFieldFromList, addFieldFromListConfirm, pasteFieldAtMouse, integerFieldProperty, floatFieldProperty, bringToFront, sendToBack
+    editField, editFieldBorder, editInternalField, editConditionalRenderingField, addFieldFromList, addFieldFromListConfirm, pasteFieldAtMouse, integerFieldProperty, floatFieldProperty, positiveFieldProperty, getVariableNames, toggleLock, bringToFront, sendToBack
 }

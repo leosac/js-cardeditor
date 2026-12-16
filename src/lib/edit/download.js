@@ -4,6 +4,7 @@
  * @license GNU LGPL version 3
  **/
 import { toJson } from './json';
+import { renderAsPrinted } from './print';
 
 function downloadTemplate()
 {
@@ -22,11 +23,9 @@ function downloadTemplate()
     element.click();
 }
 
-function downloadImage()
+async function downloadImage()
 {
-    const renderer = this.sides.front;
-    const resizedCanvas = renderer.createCanvas();
-    let imgdata = resizedCanvas.toDataURL('image/png');
+    const imgdata = await renderAsPrinted.call(this, undefined, ([front]) => front.createCanvas().toDataURL('image/png'));
     let tplname = this.state.name;
     if (tplname === '') {
         tplname = 'Template';

@@ -21,7 +21,7 @@ import {
     printCardConfirm, printCard, printTemplate, getAllNamedFields
 } from '../edit/print';
 import {
-    finishDrawing, cancelDrawing
+    finishDrawing, cancelDrawing, isDrawnByPoints
 } from '../edit/polygon';
 import {
     downloadTemplate, downloadImage
@@ -202,7 +202,7 @@ class CardDesigner extends React.Component {
     changeFactory(factorytype, sideType) {
         const renderer = this.sides[sideType];
         cancelDrawing(renderer);
-        if (factorytype === 'polygon') {
+        if (isDrawnByPoints(factorytype)) {
             // Keep the selection handles and the keyboard focus out of the way while drawing
             renderer.features.fields.unselectField();
             $(':focus').trigger('blur');
@@ -215,6 +215,10 @@ class CardDesigner extends React.Component {
 
     alignSelectedField(align, sideType) {
         this.sides[sideType].features.fields.alignSelectedField(align);
+    }
+
+    distributeSelectedField(direction, sideType) {
+        this.sides[sideType].features.fields.distributeSelectedField(direction);
     }
 
     showCustomSize() {
@@ -330,7 +334,7 @@ class CardDesigner extends React.Component {
     }
 
     selectSideTab(key) {
-        if (this.state.factorytype === 'polygon') {
+        if (isDrawnByPoints(this.state.factorytype)) {
             this.changeFactory('cursor', this.state.activeSide);
         }
         if (key === 'add_back') {
@@ -478,7 +482,7 @@ class CardDesigner extends React.Component {
      */
     onDrawingKeyDown(event, sideType) {
         const renderer = this.sides[sideType];
-        if (!renderer || renderer.data.fields.factorytype !== 'polygon' || renderer.data.preventkeystroke) {
+        if (!renderer || !isDrawnByPoints(renderer.data.fields.factorytype) || renderer.data.preventkeystroke) {
             return;
         }
         if ($(event.target).is('input, textarea, select')) {
@@ -728,6 +732,7 @@ class CardDesigner extends React.Component {
                                                         <NavDropdown.Item id={sideType + '_factory_circle'} href="#qrcode" onClick={() => this.changeFactory('circle', sideType)} active={this.state.factorytype === 'circle'}><div style={{display: 'inline-block', backgroundColor: '#777', width: '1em', height: '1em', verticalAlign: 'middle', WebkitBorderRadius: '100px', MozBorderRadius: '0.5em', OBorderRadius: '0.5em', borderRadius: '0.5em'}}></div> {t('create.circle')}</NavDropdown.Item>
                                                         <NavDropdown.Item id={sideType + '_factory_triangle'} href="#datamatrix" onClick={() => this.changeFactory('triangle', sideType)} active={this.state.factorytype === 'triangle'}><div style={{display: 'inline-block', width: 0, height: 0, borderLeft: '0.5em solid transparent', borderRight: '0.5em solid transparent', borderBottom: '1em solid #777', verticalAlign: 'middle' }}></div> {t('create.triangle')}</NavDropdown.Item>
                                                         <NavDropdown.Item id={sideType + '_factory_polygon'} href="#polygon" onClick={() => this.changeFactory('polygon', sideType)} active={this.state.factorytype === 'polygon'}><FontAwesomeIcon icon={["fas", "fa-draw-polygon"]} /> {t('create.polygon')}</NavDropdown.Item>
+                                                        <NavDropdown.Item id={sideType + '_factory_line'} href="#line" onClick={() => this.changeFactory('line', sideType)} active={this.state.factorytype === 'line'}><FontAwesomeIcon icon={["fas", "fa-slash"]} /> {t('create.line')}</NavDropdown.Item>
                                                     </NavDropdown>
                                                     <NavDropdown title={(<span><FontAwesomeIcon icon={["fas", "fa-barcode"]} /> {t('common.codes')}</span>)}>
                                                         <NavDropdown.Item id={sideType + '_factory_barcode'} href="#barcode" onClick={() => this.changeFactory('barcode', sideType)}  active={this.state.factorytype === 'barcode'}><FontAwesomeIcon icon={["fas", "fa-barcode"]} /> {t('create.barcode')}</NavDropdown.Item>
@@ -749,6 +754,9 @@ class CardDesigner extends React.Component {
                                                         <NavDropdown.Item href="#align_bottom" onClick={() => this.alignSelectedField('bottom', sideType)}><FontAwesomeIcon icon={["fas", "fa-arrow-down"]} /> {t('create.align_bottom')}</NavDropdown.Item>
                                                         <NavDropdown.Item href="#align_vertical" onClick={() => this.alignSelectedField('vertical', sideType)}><FontAwesomeIcon icon={["fas", "fa-grip-lines-vertical"]} /> {t('create.align_vertical')}</NavDropdown.Item>
                                                         <NavDropdown.Item href="#align_horizontal" onClick={() => this.alignSelectedField('horizontal', sideType)}><FontAwesomeIcon icon={["fas", "fa-grip-lines"]} /> {t('create.align_horizontal')}</NavDropdown.Item>
+                                                        <NavDropdown.Divider />
+                                                        <NavDropdown.Item href="#distribute_horizontal" onClick={() => this.distributeSelectedField('horizontal', sideType)}><FontAwesomeIcon icon={["fas", "fa-arrows-left-right"]} /> {t('create.distribute_horizontal')}</NavDropdown.Item>
+                                                        <NavDropdown.Item href="#distribute_vertical" onClick={() => this.distributeSelectedField('vertical', sideType)}><FontAwesomeIcon icon={["fas", "fa-arrows-up-down"]} /> {t('create.distribute_vertical')}</NavDropdown.Item>
                                                         <NavDropdown.Item href="#grid" onClick={() => this.toggleGrid(sideType)}><FontAwesomeIcon icon={["fas", "fa-border-all"]} /> {t('create.grid')}</NavDropdown.Item>
                                                     </NavDropdown>
                                                 </Nav>
@@ -762,8 +770,8 @@ class CardDesigner extends React.Component {
                                             </Navbar.Collapse>
                                         </Container>
                                     </Navbar>
-                                    {this.state.factorytype === 'polygon' &&
-                                        <p className="text-center text-muted">{t('create.polygon_help')}</p>
+                                    {isDrawnByPoints(this.state.factorytype) &&
+                                        <p className="text-center text-muted">{t('create.' + this.state.factorytype + '_help')}</p>
                                     }
                         
                                     <div className="row">

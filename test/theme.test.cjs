@@ -309,8 +309,9 @@ test('the DOM API accepts both data-theme and explicit theme options', async () 
     const { createCardEditor } = await load('src/lib/dom.js', {
         '../pixi-init': {},
         '../i18n': {},
-        './index': { CardDesigner: () => null }
-    }, { ReactDOM: { createRoot: () => ({ render: element => calls.push(element.props) }) } });
+        './index': { CardDesigner: () => null },
+        'react-dom/client': { createRoot: () => ({ render: element => calls.push(element.props) }) }
+    });
     const container = document.createElement('div');
     createCardEditor(container);
     assert.equal(calls.at(-1).theme, 'light');

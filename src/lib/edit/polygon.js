@@ -6,6 +6,7 @@
 import * as PIXI from "pixi.js";
 
 const MIN_POINTS = 3;
+const LINE_POINTS = 2;
 const CLOSE_DISTANCE = 8;
 const DOUBLE_CLICK_DELAY = 300;
 
@@ -13,6 +14,13 @@ const SHAPE_POINTS = {
     rectangle: [{x: 0, y: 0}, {x: 1, y: 0}, {x: 1, y: 1}, {x: 0, y: 1}],
     triangle: [{x: 0, y: 1}, {x: 0.5, y: 0}, {x: 1, y: 1}]
 };
+
+/**
+ * Field types drawn point by point
+ */
+function isDrawnByPoints(type) {
+    return type === 'polygon' || type === 'line';
+}
 
 /**
  * Corners of a predefined shape, as polygon points. Undefined if the shape cannot be converted.
@@ -116,9 +124,9 @@ function updateDrawingPreview(renderer, cursor) {
     });
 }
 
-async function addDrawingPoint(renderer, position) {
+async function addDrawingPoint(renderer, position, type = 'polygon') {
     if (!renderer.data.fields.drawing) {
-        renderer.data.fields.drawing = {points: []};
+        renderer.data.fields.drawing = {type: type, points: []};
     }
     const { points } = renderer.data.fields.drawing;
     if (canClose(renderer, position)) {
@@ -130,6 +138,9 @@ async function addDrawingPoint(renderer, position) {
     if (points.length === 0 || !isNear(point, points[points.length - 1], 1)) {
         points.push(point);
     }
+    if (type === 'line' && points.length === LINE_POINTS) {
+        return finishDrawing(renderer);
+    }
     updateDrawingPreview(renderer);
 }
 
@@ -138,11 +149,11 @@ async function addDrawingPoint(renderer, position) {
  */
 async function finishDrawing(renderer) {
     const drawing = renderer.data.fields.drawing;
-    if (!drawing || drawing.points.length < MIN_POINTS) {
+    if (!drawing || drawing.points.length < (drawing.type === 'line' ? LINE_POINTS : MIN_POINTS)) {
         return undefined;
     }
     cancelDrawing(renderer);
-    return renderer.features.fields.createField({type: 'polygon', ...pointsToGeometry(drawing.points)});
+    return renderer.features.fields.createField({type: drawing.type, ...pointsToGeometry(drawing.points)});
 }
 
 function cancelDrawing(renderer) {
@@ -169,7 +180,7 @@ function refreshSelectedSprites(renderer) {
 }
 
 function canEditPoints(field) {
-    return field.options.type === 'polygon' || SHAPE_POINTS[field.options.type] !== undefined;
+    return !field.options.locked && (isDrawnByPoints(field.options.type) || SHAPE_POINTS[field.options.type] !== undefined);
 }
 
 /**
@@ -186,7 +197,7 @@ async function startEditPoints(renderer) {
     if (points) {
         // History snapshots reference the current options, do not alter them
         field.options = {...field.options};
-        await renderer.features.fields.updateField({type: 'polygon', points: points});
+        await renderer.features.fields.updateField({type: 'polygon', points: points, cornerRadius: undefined});
     } else {
         refreshSelectedSprites(renderer);
     }
@@ -216,7 +227,7 @@ function onPointDragStart(event, renderer, index, insert) {
     if (!insert) {
         if (last && last.index === index && now - last.time < DOUBLE_CLICK_DELAY) {
             // Double click: remove the point
-            if (edit.points.length > MIN_POINTS) {
+            if (field.options.type !== 'line' && edit.points.length > MIN_POINTS) {
                 edit.points.splice(index, 1);
                 edit.changed = true;
             }
@@ -258,7 +269,7 @@ function onPointDragMove(renderer, field) {
             field.selected.visible = false;
         }
     }
-    drawOutline(edit.outline, edit.points, true);
+    drawOutline(edit.outline, edit.points, field.options.type !== 'line');
 }
 
 /**
@@ -278,7 +289,7 @@ function onPointDragEnd(field) {
 }
 
 export {
-    shapeToPoints, pointsToGeometry, getLocalPoints, applyLocalPoints,
+    isDrawnByPoints, refreshSelectedSprites, shapeToPoints, pointsToGeometry, getLocalPoints, applyLocalPoints,
     addDrawingPoint, updateDrawingPreview, finishDrawing, cancelDrawing,
     canEditPoints, startEditPoints, stopEditPoints, onPointDragStart, onPointDragMove, onPointDragEnd
 }

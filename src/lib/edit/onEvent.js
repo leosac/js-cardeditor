@@ -9,7 +9,7 @@ import {
     createPointBox, createRotationBox, createResizeBox
 } from './createElems';
 import {
-    addDrawingPoint, updateDrawingPreview, getLocalPoints, onPointDragMove, onPointDragEnd
+    addDrawingPoint, updateDrawingPreview, getLocalPoints, isDrawnByPoints, onPointDragMove, onPointDragEnd
 } from './polygon';
 
 async function onCardClickDown(event, renderer)
@@ -23,9 +23,9 @@ async function onCardClickDown(event, renderer)
         const position = renderer.graphics.card.toLocal(event.global);
         
         const factorytype = renderer.data.fields.factorytype ?? 'cursor';
-        if (factorytype === 'polygon')
+        if (isDrawnByPoints(factorytype))
         {
-            await addDrawingPoint(renderer, position);
+            await addDrawingPoint(renderer, position, factorytype);
             return;
         }
 
@@ -43,7 +43,11 @@ async function onCardClickDown(event, renderer)
             renderer.graphics.card.addChild(renderer.graphics.stage.selectarea);
         }
 
-        await renderer.features.fields.createField({type: renderer.data.fields.factorytype}, position);
+        await renderer.features.fields.createField({
+            type: renderer.data.fields.factorytype,
+            // Do not distort the pictures
+            ...(factorytype === 'picture' ? {fit: 'cover'} : {})
+        }, position);
     }
 }
 
@@ -143,6 +147,14 @@ async function onCardKeyDown(event, renderer) {
                     // X char
                     else if (event.keyCode === 88) {
                         renderer.features.fields.cutField();
+                    }
+                    // D char
+                    else if (event.keyCode === 68) {
+                        // Bookmark shortcut of the browsers
+                        event.preventDefault();
+                        if (!event.originalEvent?.repeat) {
+                            await renderer.features.fields.duplicateField();
+                        }
                     }
                 }
 
@@ -249,7 +261,7 @@ function onDragStart(event, cardside, renderer, field) {
                 }
             }
 
-            if (field.selected !== undefined && field.selected !== null) {
+            if (field.selected !== undefined && field.selected !== null && !field.options.locked) {
                 // store a reference to the global position
                 // the reason for this is because of multitouch
                 // we want to track the movement of this particular touch
@@ -278,7 +290,7 @@ function onDragEnd(event, renderer) {
     {
         let changed = false;
         renderer.data.fields.selected.forEach((f) => {
-            f.alpha = 1;
+            f.alpha = f.restingAlpha ?? 1;
 
             f.dragging = false;
             // set the interaction global to null
@@ -319,6 +331,10 @@ function onDragEnd(event, renderer) {
 }
 
 function onSelectedSpriteCreated(renderer, selectgraph, boxwidth, boxheight, scale, field) {
+    if (field?.options.locked) {
+        return;
+    }
+
     if (renderer.data.fields.rotationmode) {
         const rsRightBot = createRotationBox(renderer, 'rightBottom', scale);
         rsRightBot.x = boxwidth - ((rsRightBot.width - 3) / 2);
@@ -339,10 +355,10 @@ function onSelectedSpriteCreated(renderer, selectgraph, boxwidth, boxheight, sca
         rsRightTop.x = boxwidth - ((rsRightTop.width - 3) / 2);
         rsRightTop.y = -((rsRightTop.height + 2) / 2);
         selectgraph.addChild(rsRightTop);
-    } else if (renderer.data.fields.editpoints && field && field.options.type === 'polygon') {
+    } else if (renderer.data.fields.editpoints && field && isDrawnByPoints(field.options.type)) {
         const points = getLocalPoints(field.options);
         // Edge handles first, to keep the corners on top
-        points.forEach((p, index) => {
+        (field.options.type === 'line' ? [] : points).forEach((p, index) => {
             const next = points[(index + 1) % points.length];
             const middle = createPointBox(renderer, index, true, scale);
             middle.position.set((p.x + next.x) / 2, (p.y + next.y) / 2);

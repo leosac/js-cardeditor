@@ -24,7 +24,8 @@ function xml_escape(value)
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
-        .replace(/'/g, '&apos;');
+        .replace(/'/g, '&apos;')
+        .replace(/\r/g, '&#13;'); // Otherwise normalized to a line feed once read
 }
 
 function parseConditionalRenderingEntries($xml)
@@ -43,6 +44,8 @@ function parseConditionalRenderingEntries($xml)
 
 // Field types supported by the DPF format
 const DPF_FIELD_TYPES = ['label', 'picture', 'barcode', 'qrcode', 'pdf417', 'datamatrix', 'fingerprint', 'rectangle', 'circle'];
+// Options without equivalent
+const DPF_UNSUPPORTED_OPTIONS = ['opacity', 'locked', 'cornerRadius', 'fit', 'shape', 'showText'];
 
 //Used for compatibility between pre format version 4.0.0.0
 function getBorderWidth(field)
@@ -115,6 +118,16 @@ function toDPF()
                             console.warn('Field type not supported by the DPF format, field skipped.', child.options.type);
                             continue;
                         }
+                        if (child.options.content) {
+                            console.warn('QR code content type not supported by the DPF format, only its text is saved.', child.options.content.type);
+                        }
+                        const unsupported = DPF_UNSUPPORTED_OPTIONS.filter(name => child.options[name] !== undefined && child.options[name] !== false);
+                        if (child.options.conditionalRenderingEntries?.some(entry => entry.source || entry.isRegex)) {
+                            unsupported.push('conditionalRenderingEntries');
+                        }
+                        if (unsupported.length > 0) {
+                            console.warn('Options not supported by the DPF format, they are not saved or only partially.', child.options.type, unsupported);
+                        }
                         let value = child.options.value;
                         if (child.options.type === 'picture') {
                             if (value !== undefined && value.length > 0) {
@@ -183,9 +196,13 @@ function toDPF()
 
                             prop += '<ColorFill>' + xml_color(child.options.colorFill, true) + '</ColorFill>\n';
                             prop += '<Font z:Id="' + ++oid + '">' + child.options.fontFamily + ', ' + child.options.fontSize;
-                            if (child.options.fontStyle && child.options.fontStyle !== 'Normal')
+                            const styles = [
+                                ...(child.options.fontStyle && child.options.fontStyle !== 'Normal' ? [child.options.fontStyle.replace('BoldItalic', 'Bold, Italic')] : []),
+                                ...(child.options.underline ? ['Underline'] : [])
+                            ];
+                            if (styles.length > 0)
                             {
-                                prop += ', style=' + child.options.fontStyle;
+                                prop += ', style=' + styles.join(', ');
                             }
                             prop += '</Font>\n';
 
@@ -432,10 +449,14 @@ function getCardSideTemplate($xside) {
 
             const font = $this.children('Font').text().split(',');
             let fontStyle;
+            let underline;
             if (font.length > 2) {
-                var fontext = font[2].split('=');
+                // Such as "style=Bold, Italic, Underline"
+                const fontext = font.slice(2).join(',').split('=');
                 if (fontext.length === 2 && fontext[0].trim() === 'style') {
-                    fontStyle = fontext[1].trim();
+                    const styles = fontext[1].split(',').map(style => style.trim());
+                    fontStyle = ['Bold', 'Italic'].filter(style => styles.includes(style)).join('') || 'Normal';
+                    underline = styles.includes('Underline') || undefined;
                 }
             }
             if (ftype === 'DataPrinter.Core.Objects.TextField' || ftype === 'DataPrinter.Core.Objects.URLLinkField') {
@@ -449,6 +470,7 @@ function getCardSideTemplate($xside) {
                     fontFamily: font[0].trim(),
                     fontSize: font[1].trim(),
                     fontStyle: fontStyle,
+                    underline: underline,
                     colorFill: (colorFill !== '' && colorFill !== '16777215') ? decimalToHexColor($this.children('ColorFill').text()) : -1,
                     border: {
                         width: getBorderWidth($this),

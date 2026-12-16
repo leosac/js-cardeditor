@@ -2,17 +2,20 @@ const path = require('path');
 const webpack = require('webpack');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 
-module.exports = (env, argv) => {
-  const isProd = argv.mode === 'production';
+function createConfig(isProd, standalone) {
+  // Otherwise React is provided by the page, or bundled along with the demo
+  const externalReact = isProd && !standalone;
   return {
+    name: standalone ? 'standalone' : 'cardeditor',
     entry: isProd ? './src/lib/dom.js' : './src/index.js',
     output: {
-      filename: 'cardeditor.js',
+      filename: standalone ? 'cardeditor.standalone.js' : 'cardeditor.js',
       chunkFilename: '[name].js',
       publicPath: 'auto',
       library: 'cardeditor',
       path: path.resolve(__dirname, 'dist'),
-      clean: true
+      // The standalone bundle is built along with the other one, do not remove each other
+      clean: standalone ? false : {keep: /^cardeditor\.standalone\.js$/}
     },
     optimization: {
       minimize: false
@@ -21,9 +24,9 @@ module.exports = (env, argv) => {
 	  new webpack.optimize.LimitChunkCountPlugin({
         maxChunks: 1,
       }),
-      new HtmlWebpackPlugin({
+      ...(standalone ? [] : [new HtmlWebpackPlugin({
         template: './public/index.html'
-      })
+      })])
     ],
     // The library is shipped as a single, not minified bundle: only warn if it grows well beyond its usual size
     performance: {
@@ -40,7 +43,7 @@ module.exports = (env, argv) => {
             options: {
               presets: [
                 ['@babel/preset-env', { targets: {node: "current"} }],
-                ["@babel/preset-react", { runtime: isProd ? "classic" : "automatic" }]
+                ["@babel/preset-react", { runtime: externalReact ? "classic" : "automatic", development: !isProd }]
               ]
             }
           }
@@ -59,9 +62,16 @@ module.exports = (env, argv) => {
       hot: true,
       historyApiFallback: true
     },
-    externals: isProd ? {
+    externals: externalReact ? {
       'react': 'React',
-      'react-dom': 'ReactDOM'  
+      'react-dom': 'ReactDOM',
+      'react-dom/client': 'ReactDOM'
     } : {}
   };
+}
+
+module.exports = (env, argv) => {
+  const isProd = argv.mode === 'production';
+  // The standalone bundle includes React, for pages which are not React applications
+  return isProd ? [createConfig(true, false), createConfig(true, true)] : createConfig(false, false);
 };

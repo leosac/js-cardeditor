@@ -20,6 +20,7 @@ function CardSideMenu({t, editor, cardside, canvas}) {
     // Menu items must be direct children of the menu, not wrapped in a fragment
     const selected = cardside.renderer.data.fields.selected;
     const single = selected.length === 1 ? selected[0] : undefined;
+    const locked = selected.length > 0 && selected.every(field => field.options.locked);
     
     return (
         <div>
@@ -58,13 +59,20 @@ function CardSideMenu({t, editor, cardside, canvas}) {
                         <span><FontAwesomeIcon icon={["fas", "fa-eye-low-vision"]} /> {t('menu.sendtoback')}</span>
                     </Item>
                     <Separator />
-                    <Item onClick={() => cardside.renderer.features.fields.cutField()}>
+                    <Item onClick={() => cardside.toggleLock()}>
+                        <span><FontAwesomeIcon icon={["fas", locked ? "fa-lock-open" : "fa-lock"]} /> {t(locked ? 'menu.unlock' : 'menu.lock')}</span>
+                    </Item>
+                    <Separator />
+                    <Item onClick={() => cardside.renderer.features.fields.cutField()} disabled={locked}>
                         <span><FontAwesomeIcon icon={["fas", "fa-cut"]} /> {t('menu.cut')}</span>
                     </Item>
                     <Item onClick={() => cardside.renderer.features.fields.copyField()}>
                         <span><FontAwesomeIcon icon={["fas", "fa-copy"]} /> {t('menu.copy')}</span>
                     </Item>
-                    <Item onClick={() => cardside.renderer.features.fields.deleteField()}>
+                    <Item onClick={() => cardside.renderer.features.fields.duplicateField()}>
+                        <span><FontAwesomeIcon icon={["fas", "fa-clone"]} /> {t('menu.duplicate')}</span>
+                    </Item>
+                    <Item onClick={() => cardside.renderer.features.fields.deleteField()} disabled={locked}>
                         <span><FontAwesomeIcon icon={["fas", "fa-remove"]} /> {t('menu.delete')}</span>
                     </Item>
                     <Separator />

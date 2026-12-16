@@ -7,7 +7,7 @@ import React from "react";
 import { withTranslation } from "react-i18next";
 import { CardRenderer } from "@leosac/cardrendering";
 import { onCardClickUp, onCardClickDown, onCardMouseMove, onDragStart, onDragEnd, onDragMove, onSelectedSpriteCreated } from "../edit/onEvent";
-import { editField, editFieldBorder, editInternalField, editConditionalRenderingField, addFieldFromList, addFieldFromListConfirm, pasteFieldAtMouse, bringToFront, sendToBack, } from '../edit/fields';
+import { editField, editFieldBorder, editInternalField, editConditionalRenderingField, addFieldFromList, addFieldFromListConfirm, pasteFieldAtMouse, bringToFront, sendToBack, toggleLock } from '../edit/fields';
 import { editGrid, editGridConfirm } from '../edit/grid';
 import { stopEditPoints } from '../edit/polygon';
 import { editBackground } from '../edit/card';
@@ -15,7 +15,7 @@ import GridSettings from "./GridSettings";
 import FieldProperties from "./FieldProperties";
 import FieldBorderProperties from "./FieldBorderProperties";
 import { BarcodeProperties, CircleProperties, DataMatrixProperties, FingerprintProperties, LabelProperties,
-    Pdf417Properties, PictureProperties, QrCodeProperties, RectangleProperties, TriangleProperties, PolygonProperties} from "./Fields";
+    Pdf417Properties, PictureProperties, QrCodeProperties, RectangleProperties, TriangleProperties, PolygonProperties, LineProperties } from "./Fields";
 import ConditionalRendering from "./ConditionalRendering";
 import BackgroundProperties from "./BackgroundProperties";
 import AddFieldFromList from "./AddFieldFromList";
@@ -52,6 +52,7 @@ class CardSide extends React.Component {
         this.addFieldFromListConfirm = addFieldFromListConfirm.bind(this);
         this.pasteFieldAtMouse = pasteFieldAtMouse.bind(this);
         this.bringToFront = bringToFront.bind(this);
+        this.toggleLock = toggleLock.bind(this);
         this.sendToBack = sendToBack.bind(this);
 
         this.id = createSideId();
@@ -71,6 +72,7 @@ class CardSide extends React.Component {
             show_field_circle: false,
             show_field_triangle: false,
             show_field_polygon: false,
+            show_field_line: false,
             show_field_fingerprint: false,
             show_conditionalrendering: false,
             show_background: false,
@@ -114,6 +116,10 @@ class CardSide extends React.Component {
     }
 
     handleOnChange(cardside) {
+        if (cardside.renderer.data.fields.selected.some(field => field.dragging)) {
+            // Raised for each mouse move: a single change is recorded when the field is released
+            return;
+        }
         cardside.props.editor.saveCurrentSnapshot();
     }
 
@@ -122,6 +128,11 @@ class CardSide extends React.Component {
     }
 
     updateSelectedField(options, createOpt = {}) {
+        const field = this.renderer.data.fields.selected[0];
+        if (field) {
+            // History snapshots reference the current options, do not alter them
+            field.options = {...field.options};
+        }
         this.renderer.features.fields.updateField(options, createOpt);
     }
 
@@ -167,7 +178,7 @@ class CardSide extends React.Component {
                         }
                         <ConditionalRendering show={this.state.show_conditionalrendering} editor={editor} entries={this.state.selectedfield.conditionalRenderingEntries} onClose={() => this.setState({show_conditionalrendering: false})} onSubmit={entries => this.updateSelectedField({conditionalRenderingEntries: entries})} />
                         <LabelProperties show={this.state.show_field_label} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field_label: false})} onSubmit={(options) => this.updateSelectedField(options)} />
-                        <PictureProperties show={this.state.show_field_picture} editor={editor} renderer={this.renderer} field={this.state.selectedfield} onClose={() => this.setState({show_field_picture: false})} onSubmit={(options) => this.updateSelectedField(options, { autoSizeImg: true })} />
+                        <PictureProperties show={this.state.show_field_picture} editor={editor} renderer={this.renderer} field={this.state.selectedfield} onClose={() => this.setState({show_field_picture: false})} onSubmit={(options) => this.updateSelectedField(options)} />
                         <BarcodeProperties show={this.state.show_field_barcode} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field_barcode: false})} onSubmit={(options) => this.updateSelectedField(options)} />
                         <QrCodeProperties show={this.state.show_field_qrcode} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field_qrcode: false})} onSubmit={(options) => this.updateSelectedField(options)} />
                         <Pdf417Properties show={this.state.show_field_pdf417} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field_pdf417: false})} onSubmit={(options) => this.updateSelectedField(options)} />
@@ -177,6 +188,7 @@ class CardSide extends React.Component {
                         <CircleProperties show={this.state.show_field_circle} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field_circle: false})} onSubmit={(options) => this.updateSelectedField(options)} />
                         <TriangleProperties show={this.state.show_field_triangle} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field_triangle: false})} onSubmit={(options) => this.updateSelectedField(options)} />
                         <PolygonProperties show={this.state.show_field_polygon} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field_polygon: false})} onSubmit={(options) => this.updateSelectedField(options)} />
+                        <LineProperties show={this.state.show_field_line} editor={editor} field={this.state.selectedfield} onClose={() => this.setState({show_field_line: false})} onSubmit={(options) => this.updateSelectedField(options)} />
                     </React.Fragment>
                 }
                 {this.renderer.graphics.card &&

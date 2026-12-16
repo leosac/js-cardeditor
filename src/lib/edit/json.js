@@ -50,11 +50,24 @@ function fromJson(json) {
     return loadTemplate.call(this, tpl);
 }
 
+/**
+ * Copy of a template, sharing nothing with the fields of the card. Texts and pictures are not duplicated in memory.
+ */
+function cloneTemplate(value) {
+    if (Array.isArray(value)) {
+        return value.map(cloneTemplate);
+    }
+    if (value !== null && typeof value === 'object') {
+        return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, cloneTemplate(v)]));
+    }
+    return value;
+}
+
 async function reloadTemplate() {
     const tpl = getTemplate.call(this);
     return loadTemplate.call(this, tpl);
 }
 
 export {
-    toJson, fromJson, getTemplate, loadTemplate, reloadTemplate
+    toJson, fromJson, getTemplate, loadTemplate, reloadTemplate, cloneTemplate
 }

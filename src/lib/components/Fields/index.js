@@ -13,6 +13,7 @@ import PictureProperties from "./PictureProperties";
 import QrCodeProperties from "./QrCodeProperties";
 import RectangleProperties from "./RectangleProperties";
 import TriangleProperties from "./TriangleProperties";
+import LineProperties from "./LineProperties";
 import PolygonProperties from "./PolygonProperties";
 export { BarcodeProperties, CircleProperties, TriangleProperties, DataMatrixProperties, FingerprintProperties, LabelProperties,
-    Pdf417Properties, PictureProperties, QrCodeProperties, RectangleProperties, PolygonProperties};
+    Pdf417Properties, PictureProperties, QrCodeProperties, RectangleProperties, PolygonProperties, LineProperties};

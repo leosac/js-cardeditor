@@ -8,15 +8,18 @@ import { withTranslation } from "react-i18next";
 import Form from 'react-bootstrap/Form';
 import DesignerModal from "../DesignerModal";
 import ColorPicker from "../ColorPicker";
+import { positiveFieldProperty } from "../../edit/fields";
 
 function RectangleProperties({t, field, show, editor, onClose, onSubmit}) {
     const [color, setColor] = useState(field.color ?? '#000000');
+    const [cornerRadius, setCornerRadius] = useState(field.cornerRadius ?? 0);
     const id = useId();
 
     function modalSubmit() {
         if (onSubmit) {
             onSubmit({
-                color: color
+                color: color,
+                cornerRadius: positiveFieldProperty(cornerRadius)
             });
         }
         if (onClose) {
@@ -29,6 +32,10 @@ function RectangleProperties({t, field, show, editor, onClose, onSubmit}) {
             <Form.Group>
                 <Form.Label>{t('properties.color')}</Form.Label>
                 <ColorPicker color={color} onChange={setColor} />
+            </Form.Group>
+            <Form.Group controlId={`${id}-cornerradius`}>
+                <Form.Label>{t('properties.cornerradius')}</Form.Label>
+                <Form.Control type="number" min="0" value={cornerRadius} onChange={e => setCornerRadius(e.target.value)} />
             </Form.Group>
         </DesignerModal>
     );

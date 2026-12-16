@@ -22,6 +22,7 @@ function LabelProperties({t, field, show, editor, onClose, onSubmit}) {
     const [autoSize, setAutoSize] = useState(field.autoSize);
     const [scaleFont, setScaleFont] = useState(field.scaleFont);
     const [wordBreak, setWordBreak] = useState(field.wordBreak);
+    const [underline, setUnderline] = useState(field.underline ?? false);
     const id = useId();
 
     function modalSubmit() {
@@ -32,6 +33,7 @@ function LabelProperties({t, field, show, editor, onClose, onSubmit}) {
                 fontFamily: fontFamily,
                 fontSize: fontSize,
                 fontStyle: fontStyle,
+                underline: underline || undefined,
                 colorFill: colorFill,
                 align: align,
                 maxLength: maxLength,
@@ -75,7 +77,9 @@ function LabelProperties({t, field, show, editor, onClose, onSubmit}) {
                     <option value="Bold" style={{fontWeight: 'bold'}}>{t('properties.bold')}</option>
                     <option value="Normal" style={{fontStyle: 'normal'}}>{t('properties.normal')}</option>
                     <option value="Italic" style={{fontStyle: 'italic'}}>{t('properties.italic')}</option>
+                    <option value="BoldItalic" style={{fontWeight: 'bold', fontStyle: 'italic'}}>{t('properties.bolditalic')}</option>
                 </Form.Control>
+                <Form.Check type="checkbox" id={`${id}-underline`} label={t('properties.underline')} checked={underline} onChange={e => setUnderline(e.target.checked)} />
             </Form.Group>
             <Form.Group>
                 <Form.Label>{t('properties.colorfill')}</Form.Label>

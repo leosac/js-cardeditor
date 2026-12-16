@@ -11,7 +11,7 @@
     "@fortawesome/fontawesome-svg-core": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@fortawesome/react-fontawesome": "^3.5.0",
-    "@leosac/cardrendering": "^1.14.0",
+    "@leosac/cardrendering": "^1.15.1",
     "@wojtekmaj/react-datetimerange-picker": "^7.1.0",
     "bootstrap": "^5.3.9",
     "bwip-js": "^4.11.4",

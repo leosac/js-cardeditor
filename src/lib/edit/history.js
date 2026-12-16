@@ -3,7 +3,7 @@
  *
  * @license GNU LGPL version 3
  **/
-import { getTemplate, loadTemplate } from './json';
+import { getTemplate, loadTemplate, cloneTemplate } from './json';
 
 async function undoTemplate()
 {
@@ -31,7 +31,8 @@ async function loadSnapshot(snapshot)
     // Recreating the fields raises change events: they must not be recorded as new snapshots
     this.loadingSnapshot = true;
     try {
-        await loadTemplate.call(this, snapshot.content);
+        // The loaded fields are going to be altered, not the snapshot
+        await loadTemplate.call(this, cloneTemplate(snapshot.content));
     } finally {
         this.loadingSnapshot = false;
     }
@@ -55,7 +56,7 @@ function createSnapshot(preview)
     const snapshot = {
         name: this.state.name,
         layout: this.state.layout,
-        content: getTemplate.call(this)
+        content: cloneTemplate(getTemplate.call(this))
     };
 
     if (preview) {
@@ -129,6 +130,12 @@ function saveCurrentSnapshot()
         } else if (lastsnapshot.date && lastsnapshot.date.getTime() > snapshot.date.getTime() - 500) {
             // Avoid creating to much snapshots per seconds
             skip = true;
+            if (this.state.snapshots.undo.length > 1) {
+                // Still keep the latest change. The first snapshot is the original card, to be able to go back to it.
+                Object.assign(lastsnapshot, {...snapshot, date: lastsnapshot.date});
+            } else {
+                skip = false;
+            }
         }
     }
 

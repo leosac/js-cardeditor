@@ -1,4 +1,5 @@
 import React from "react";
+import { createRoot } from "react-dom/client";
 import { pixiEventsLoaded } from '../pixi-init';
 import "../i18n";
 import { CardDesigner } from "./index";
@@ -21,7 +22,7 @@ function createCardEditor(domContainer, props) {
   }
   const el = React.createElement(CardDesigner, props);
   if (!roots.has(domContainer)) {
-    roots.set(domContainer, ReactDOM.createRoot(domContainer));
+    roots.set(domContainer, createRoot(domContainer));
   }
   roots.get(domContainer).render(el);
   return el;

@@ -9,11 +9,14 @@ import Form from 'react-bootstrap/Form';
 import { CardHelper } from "@leosac/cardrendering";
 import DesignerModal from "../DesignerModal";
 import ColorPicker from "../ColorPicker";
+import { positiveFieldProperty } from "../../edit/fields";
 
 function BarcodeProperties({t, field, show, editor, onClose, onSubmit}) {
     const [value, setValue] = useState(field.value);
     const [color, setColor] = useState(field.color);
     const [fontFamily, setFontFamily] = useState(field.fontFamily);
+    const [showText, setShowText] = useState(field.showText ?? false);
+    const [textSize, setTextSize] = useState(field.textSize ?? 10);
     const id = useId();
 
     function modalSubmit() {
@@ -21,7 +24,9 @@ function BarcodeProperties({t, field, show, editor, onClose, onSubmit}) {
             onSubmit({
                 value: value,
                 color: color,
-                fontFamily: fontFamily
+                fontFamily: fontFamily,
+                showText: showText || undefined,
+                textSize: showText ? positiveFieldProperty(textSize) : undefined
             });
         }
         if (onClose) {
@@ -49,6 +54,15 @@ function BarcodeProperties({t, field, show, editor, onClose, onSubmit}) {
                     })}
                 </Form.Control>
             </Form.Group>
+            <Form.Group controlId={`${id}-showtext`}>
+                <Form.Check type="checkbox" label={t('properties.showtext')} checked={showText} onChange={e => setShowText(e.target.checked)} />
+            </Form.Group>
+            {showText &&
+                <Form.Group controlId={`${id}-textsize`}>
+                    <Form.Label>{t('properties.textsize')}</Form.Label>
+                    <Form.Control type="number" min="1" value={textSize} onChange={e => setTextSize(e.target.value)} />
+                </Form.Group>
+            }
         </DesignerModal>
     );
 }
