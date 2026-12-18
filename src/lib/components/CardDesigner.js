@@ -26,6 +26,7 @@ import {
 import {
     downloadTemplate, downloadImage
 } from '../edit/download';
+import { preview3D } from '../edit/preview';
 import {
     toDPF, loadDPF
 } from '../edit/xml';
@@ -35,11 +36,13 @@ import {
 import { setLayoutGuide } from '../edit/guides';
 import CardSide from "./CardSide";
 import PrintCard from "./PrintCard";
+import CardPreview3D from "./CardPreview3D";
 import History from "./History";
 import DesignerModal from "./DesignerModal";
 import PresetShapesMenu from "./PresetShapesMenu";
 import Form from "react-bootstrap/Form";
 import Alert from "react-bootstrap/Alert";
+import Button from "react-bootstrap/Button";
 import Container from 'react-bootstrap/Container';
 import Nav from 'react-bootstrap/Nav';
 import Navbar from 'react-bootstrap/Navbar';
@@ -64,6 +67,7 @@ class CardDesigner extends React.Component {
         this.printTemplate = printTemplate.bind(this);
         this.printCard = printCard.bind(this);
         this.printCardConfirm = printCardConfirm.bind(this);
+        this.preview3D = preview3D.bind(this);
         this.getAllNamedFields = getAllNamedFields.bind(this);
         this.onCardKeyDown = onCardKeyDown.bind(this);
         this.onCardKeyUp = onCardKeyUp.bind(this);
@@ -791,7 +795,14 @@ class CardDesigner extends React.Component {
                                     }
                         
                                     <div className="row">
-                                        <div className="col-md-12 text-center">
+                                        <div className="col-md-12 text-center cardside-area">
+                                            {this.props.enablePreview3D &&
+                                                <OverlayTrigger placement="left" overlay={<Tooltip data-bs-theme={theme}>{t('create.preview_3d')}</Tooltip>}>
+                                                    <Button id={sideType + '_preview_3d'} variant="outline-secondary" size="sm" className="cardside-preview3d" aria-label={t('create.preview_3d')} onClick={() => this.preview3D()}>
+                                                        <FontAwesomeIcon icon={["fas", "cube"]} />
+                                                    </Button>
+                                                </OverlayTrigger>
+                                            }
                                             <CardSide sideType={sideType} editor={this} fieldlist={this.props.fieldlist} fieldPicker={this.props.fieldPicker} />
                                         </div>
                                     </div>
@@ -868,6 +879,9 @@ class CardDesigner extends React.Component {
                 {this.state.show_printcard &&
                     <PrintCard show={this.state.show_printcard} editor={this} fields={this.getAllNamedFields()} onClose={() => this.setState({show_printcard: false})} onSubmit={this.printCardConfirm} />                            
                 }
+                {this.state.show_preview3d &&
+                    <CardPreview3D show={this.state.show_preview3d} editor={this} front={this.state.preview3d?.front} back={this.state.preview3d?.back} card={this.state.preview3d?.card} assets={this.state.preview3d?.assets} onClose={() => this.setState({show_preview3d: false, preview3d: undefined})} />
+                }
                 <DesignerModal show={this.state.show_removeback} editor={this} title={t('properties.remove_back')} confirm={t('common.remove')} onClose={() => this.setState({show_removeback: false})} onSubmit={() => this.confirmRemoveBackSide()}>
                     <p>{t('properties.remove_back_confirm')}</p>
                 </DesignerModal>
@@ -909,6 +923,7 @@ CardDesigner.defaultProps = {
     enableUnprintable: false,
     enableName: true,
     enableLoad: true,
+    enablePreview3D: true,
     allowBackSide: false,
     onSubmit: undefined,
     onLoaded: undefined

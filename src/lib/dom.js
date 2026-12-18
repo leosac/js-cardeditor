@@ -15,6 +15,7 @@ function createCardEditor(domContainer, props) {
       theme: domContainer.dataset.theme || 'light',
       enableDownload: domContainer.dataset.enableDownload === 'true',
       enablePrint: domContainer.dataset.enablePrint === 'true',
+      enablePreview3D: domContainer.dataset.enablePreview3d !== 'false',
       enableLoad: domContainer.dataset.enableLoad === 'true',
       enableName: domContainer.dataset.enableName === 'true',
       allowBackSide: domContainer.dataset.allowBackSide === 'true'

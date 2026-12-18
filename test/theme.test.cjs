@@ -55,13 +55,14 @@ async function loadDesigner() {
         '../../css/jsCardRendering.css': {},
         './CardSide': () => null,
         './PrintCard': () => null,
+        './CardPreview3D': () => null,
         './History': () => null,
         './NavDivider': () => null,
         './PresetShapesMenu': () => null,
         './DesignerModal': ({ show, children }) => show ? React.createElement('div', { className: 'remove-back-modal' }, children) : null,
         '@fortawesome/react-fontawesome': { FontAwesomeIcon: () => null }
     };
-    for (const name of ['card', 'grid', 'onEvent', 'history', 'print', 'polygon', 'download', 'xml', 'json']) {
+    for (const name of ['card', 'grid', 'onEvent', 'history', 'print', 'preview', 'polygon', 'download', 'xml', 'json']) {
         mocks['../edit/' + name] = new Proxy({}, { get: (_, key) => key === '__esModule' ? false : noop });
     }
     mocks['../edit/guides'] = await load('src/lib/edit/guides.js');
@@ -457,4 +458,24 @@ test('the DOM API accepts both data-theme and explicit theme options', async () 
     assert.equal(calls.at(-1).theme, 'dark');
     createCardEditor(container, { theme: 'light' });
     assert.equal(calls.at(-1).theme, 'light');
+});
+
+test('the 3D preview is opened from an icon at the top right of the card', async () => {
+    const CardDesigner = await loadDesigner();
+    const editor = new CardDesigner({ ...CardDesigner.defaultProps, t });
+    let opened = 0;
+    editor.preview3D = () => opened++;
+    const view = render(editor.render());
+    const button = view.container.querySelector('#front_preview_3d');
+    assert.ok(button.closest('.cardside-area'));
+    assert.equal(button.getAttribute('type'), 'button');
+    assert.equal(button.getAttribute('aria-label'), 'create.preview_3d');
+    assert.equal(button.textContent, '');
+    assert.equal(view.container.querySelector('.navbar #preview_3d_link'), null);
+    fireEvent.click(button);
+    assert.equal(opened, 1);
+    cleanup();
+
+    const hidden = new CardDesigner({ ...CardDesigner.defaultProps, t, enablePreview3D: false });
+    assert.equal(render(hidden.render()).container.querySelector('.cardside-preview3d'), null);
 });

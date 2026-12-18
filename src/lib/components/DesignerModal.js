@@ -10,7 +10,7 @@ import Button from 'react-bootstrap/Button';
 import Modal from 'react-bootstrap/Modal';
 import ThemeContext from "../ThemeContext";
 
-function DesignerModal({t, show, editor, id, title, children, onClose, onSubmit, confirm = t('properties.update')}) {
+function DesignerModal({t, show, editor, id, title, children, onClose, onSubmit, confirm = t('properties.update'), hideCancel = false}) {
     const theme = useContext(ThemeContext);
 
     useEffect(() => {
@@ -55,7 +55,9 @@ function DesignerModal({t, show, editor, id, title, children, onClose, onSubmit,
             </Modal.Body>
             <Modal.Footer>
                 <Button variant="primary" onClick={handleOnSubmit}>{confirm}</Button>
-                <Button variant="secondary" className="btnclose" onClick={handleOnClose}>{t('properties.cancel')}</Button>
+                {!hideCancel &&
+                    <Button variant="secondary" className="btnclose" onClick={handleOnClose}>{t('properties.cancel')}</Button>
+                }
             </Modal.Footer>
         </Modal>
     );

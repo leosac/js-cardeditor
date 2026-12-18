@@ -76,3 +76,92 @@
 	background: var(--bs-body-bg);
 	color: var(--bs-body-color);
 }
+
+/* 3D preview of the card, opened from the top right corner of the card area */
+.cardside-area {
+	position: relative;
+}
+
+.cardside-area > .cardside-preview3d {
+	position: absolute;
+	top: 0.5rem;
+	right: 1.25rem;
+	z-index: 10;
+}
+
+.cardpreview3d-view {
+	position: relative;
+	margin: 0 auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	perspective: 1200px;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+	overflow: hidden;
+	border-radius: var(--bs-border-radius);
+	background: radial-gradient(circle at 50% 40%, var(--bs-tertiary-bg), var(--bs-secondary-bg));
+}
+
+.cardpreview3d-view:active {
+	cursor: grabbing;
+}
+
+.cardpreview3d-card {
+	position: relative;
+	transform-style: preserve-3d;
+}
+
+.cardpreview3d-animated {
+	transition: transform 0.6s ease;
+}
+
+.cardpreview3d-face, .cardpreview3d-edge {
+	position: absolute;
+	top: 0;
+	left: 0;
+	overflow: hidden;
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+}
+
+.cardpreview3d-face {
+	background: #ffffff;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+.cardpreview3d-face img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+.cardpreview3d-edge {
+	background: #d8d8d8;
+	backface-visibility: visible;
+	-webkit-backface-visibility: visible;
+}
+
+.cardpreview3d-chip {
+	position: absolute;
+	background: linear-gradient(135deg, #f3dc8b 0%, #d4af37 45%, #b8922a 70%, #edd58a 100%);
+	box-shadow: inset 0 0 0 1px rgba(120, 90, 20, 0.6);
+}
+
+.cardpreview3d-contact {
+	position: absolute;
+	box-shadow: inset 0 0 0 1px rgba(120, 90, 20, 0.5);
+	border-radius: 1px;
+}
+
+.cardpreview3d-magstripe {
+	position: absolute;
+	background: linear-gradient(180deg, #2b2620 0%, #14110d 50%, #2b2620 100%);
+}
+
+.cardpreview3d-tools {
+	margin-top: 0.75rem;
+	text-align: center;
+}
