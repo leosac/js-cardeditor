@@ -30,12 +30,13 @@ const AUTO_SPEED = 0.6;
  *
  * @param card the card size in mm, if known
  * @param image the rendered front side, otherwise
+ * @param fit how much larger than the default view the view is
  */
-function getCardSize(card, image)
+function getCardSize(card, image, fit = 1)
 {
     const width = card?.width || image?.width || 85.6;
     const height = card?.height || image?.height || 53.98;
-    const scale = Math.min(CARD_MAX_WIDTH / width, CARD_MAX_HEIGHT / height);
+    const scale = Math.min(CARD_MAX_WIDTH * fit / width, CARD_MAX_HEIGHT * fit / height);
     return {width: Math.round(width * scale), height: Math.round(height * scale)};
 }
 
@@ -82,6 +83,35 @@ function capturePointer(e, capture)
     }
 }
 
+/**
+ * Element shown in fullscreen, if any
+ */
+function getFullscreenElement()
+{
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
+function isFullscreenEnabled()
+{
+    return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+}
+
+function requestFullscreen(element)
+{
+    const request = element.requestFullscreen || element.webkitRequestFullscreen;
+    return Promise.resolve(request?.call(element)).catch(() => {
+        // Refused by the browser, the preview stays in the dialog
+    });
+}
+
+function exitFullscreen()
+{
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    return Promise.resolve(exit?.call(document)).catch(() => {
+        // Already left
+    });
+}
+
 function PhysicalGuides({guides, card, mmToPx}) {
     return (
         <>
@@ -104,10 +134,15 @@ function CardPreview3D({t, show, editor, front, back, card, assets, onClose}) {
     const [zoom, setZoom] = useState(1);
     const [autoRotate, setAutoRotate] = useState(false);
     const [animated, setAnimated] = useState(false);
+    const [fullscreen, setFullscreen] = useState(false);
+    const [viewSize, setViewSize] = useState(null);
     const drag = useRef(null);
     const viewRef = useRef(null);
+    const stageRef = useRef(null);
 
-    const {width, height} = getCardSize(card, front);
+    // In fullscreen, the card grows with the view
+    const fit = fullscreen && viewSize ? Math.max(1, Math.min(viewSize.width / VIEW_WIDTH, viewSize.height / VIEW_HEIGHT)) : 1;
+    const {width, height} = getCardSize(card, front, fit);
     // Both ratios are relative to the long side of the card, whatever its orientation
     const radius = Math.max(width, height) * CORNER_RATIO;
     const thickness = Math.max(2, Math.max(width, height) * THICKNESS_RATIO);
@@ -128,6 +163,43 @@ function CardPreview3D({t, show, editor, front, back, card, assets, onClose}) {
         view.addEventListener('wheel', onWheel, {passive: false});
         return () => view.removeEventListener('wheel', onWheel);
     }, [show]);
+
+    useEffect(() => {
+        // The stage is no longer referenced when the preview is closed
+        let fullscreenStage = null;
+        function onFullscreenChange() {
+            const element = getFullscreenElement();
+            fullscreenStage = element && element === stageRef.current ? element : null;
+            setFullscreen(!!fullscreenStage);
+        }
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+        return () => {
+            document.removeEventListener('fullscreenchange', onFullscreenChange);
+            document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+            // Closing the preview leaves the fullscreen as well
+            if (fullscreenStage && getFullscreenElement() === fullscreenStage) {
+                exitFullscreen();
+            }
+        };
+    }, []);
+
+    useEffect(() => {
+        const win = document.defaultView;
+        if (!fullscreen || !win) {
+            setViewSize(null);
+            return undefined;
+        }
+        function onResize() {
+            const view = viewRef.current;
+            if (view) {
+                setViewSize({width: view.clientWidth, height: view.clientHeight});
+            }
+        }
+        onResize();
+        win.addEventListener('resize', onResize);
+        return () => win.removeEventListener('resize', onResize);
+    }, [fullscreen]);
 
     useEffect(() => {
         if (!autoRotate || typeof requestAnimationFrame === 'undefined') {
@@ -187,6 +259,14 @@ function CardPreview3D({t, show, editor, front, back, card, assets, onClose}) {
         setAutoRotate(a => !a);
     }
 
+    function toggleFullscreen() {
+        if (fullscreen) {
+            exitFullscreen();
+        } else if (stageRef.current) {
+            requestFullscreen(stageRef.current);
+        }
+    }
+
     const faceStyle = {width: width, height: height, borderRadius: radius};
     if (frontGuides.slot) {
         // The slot punch goes through the whole card
@@ -202,29 +282,36 @@ function CardPreview3D({t, show, editor, front, back, card, assets, onClose}) {
 
     return (
         <DesignerModal id="cardpreview3d" show={show} editor={editor} title={t('create.preview_3d')} confirm={t('common.close')} hideCancel onClose={onClose} onSubmit={onClose}>
-            <div ref={viewRef} className="cardpreview3d-view" style={{height: VIEW_HEIGHT, maxWidth: VIEW_WIDTH}}
-                onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
-                onDoubleClick={reset}>
-                <div className={'cardpreview3d-card' + (animated ? ' cardpreview3d-animated' : '')}
-                    style={{width: width, height: height, transform: `scale(${zoom}) rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`}}>
-                    <div className="cardpreview3d-face cardpreview3d-front" style={{...faceStyle, transform: `translateZ(${thickness / 2}px)`}}>
-                        {front?.image && <img src={front.image} alt={t('properties.front')} draggable={false} />}
-                        <PhysicalGuides guides={frontGuides} card={card} mmToPx={mmToPx} />
-                    </div>
-                    {layers}
-                    <div className="cardpreview3d-face cardpreview3d-back" style={{...faceStyle, transform: `rotateY(180deg) translateZ(${thickness / 2}px)`}}>
-                        {back?.image && <img src={back.image} alt={t('properties.back')} draggable={false} />}
-                        <PhysicalGuides guides={backGuides} card={card} mmToPx={mmToPx} />
+            <div ref={stageRef} className={'cardpreview3d-stage' + (fullscreen ? ' cardpreview3d-fullscreen' : '')}>
+                <div ref={viewRef} className="cardpreview3d-view" style={fullscreen ? {perspective: 1200 * fit} : {height: VIEW_HEIGHT, maxWidth: VIEW_WIDTH}}
+                    onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
+                    onDoubleClick={reset}>
+                    <div className={'cardpreview3d-card' + (animated ? ' cardpreview3d-animated' : '')}
+                        style={{width: width, height: height, transform: `scale(${zoom}) rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`}}>
+                        <div className="cardpreview3d-face cardpreview3d-front" style={{...faceStyle, transform: `translateZ(${thickness / 2}px)`}}>
+                            {front?.image && <img src={front.image} alt={t('properties.front')} draggable={false} />}
+                            <PhysicalGuides guides={frontGuides} card={card} mmToPx={mmToPx} />
+                        </div>
+                        {layers}
+                        <div className="cardpreview3d-face cardpreview3d-back" style={{...faceStyle, transform: `rotateY(180deg) translateZ(${thickness / 2}px)`}}>
+                            {back?.image && <img src={back.image} alt={t('properties.back')} draggable={false} />}
+                            <PhysicalGuides guides={backGuides} card={card} mmToPx={mmToPx} />
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div className="cardpreview3d-tools">
-                <ButtonGroup size="sm">
-                    <Button variant="outline-secondary" className="cardpreview3d-flip" onClick={flip}>{t('create.flip')}</Button>
-                    <Button variant="outline-secondary" className="cardpreview3d-autorotate" active={autoRotate} onClick={toggleAutoRotate}>{t('create.auto_rotate')}</Button>
-                    <Button variant="outline-secondary" className="cardpreview3d-reset" onClick={reset}>{t('create.reset_view')}</Button>
-                </ButtonGroup>
-                <div className="form-text">{t('create.preview_3d_help')}</div>
+                <div className="cardpreview3d-tools">
+                    <ButtonGroup size="sm">
+                        <Button variant="outline-secondary" className="cardpreview3d-flip" onClick={flip}>{t('create.flip')}</Button>
+                        <Button variant="outline-secondary" className="cardpreview3d-autorotate" active={autoRotate} onClick={toggleAutoRotate}>{t('create.auto_rotate')}</Button>
+                        <Button variant="outline-secondary" className="cardpreview3d-reset" onClick={reset}>{t('create.reset_view')}</Button>
+                        {isFullscreenEnabled() &&
+                            <Button variant="outline-secondary" className="cardpreview3d-togglefullscreen" active={fullscreen} onClick={toggleFullscreen}>
+                                {t(fullscreen ? 'create.exit_fullscreen' : 'create.fullscreen')}
+                            </Button>
+                        }
+                    </ButtonGroup>
+                    <div className="form-text">{t('create.preview_3d_help')}</div>
+                </div>
             </div>
         </DesignerModal>
     );

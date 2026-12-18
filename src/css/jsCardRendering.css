@@ -165,3 +165,20 @@
 	margin-top: 0.75rem;
 	text-align: center;
 }
+
+/* The view fills the screen, the tools stay below it */
+.cardpreview3d-fullscreen {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: 100%;
+	padding: 1rem;
+	background: var(--bs-body-bg);
+	color: var(--bs-body-color);
+}
+
+.cardpreview3d-fullscreen .cardpreview3d-view {
+	flex: 1;
+	width: 100%;
+	min-height: 0;
+}

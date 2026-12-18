@@ -73,6 +73,8 @@
     "flip": "Flip",
     "auto_rotate": "Auto-rotate",
     "reset_view": "Reset view",
+    "fullscreen": "Fullscreen",
+    "exit_fullscreen": "Exit fullscreen",
     "print_step": "Printing Step",
     "align": "Align",
     "align_left": "Left",

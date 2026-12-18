@@ -73,6 +73,8 @@
     "flip": "Retourner",
     "auto_rotate": "Rotation automatique",
     "reset_view": "Réinitialiser la vue",
+    "fullscreen": "Plein écran",
+    "exit_fullscreen": "Quitter le plein écran",
     "print_step": "Etape d'impression",
     "align": "Alignement",
     "align_left": "Gauche",

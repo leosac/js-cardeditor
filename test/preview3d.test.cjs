@@ -157,3 +157,59 @@ test('flip turns the card over and reset brings back the front', async () => {
     assert.match(card.style.transform, /rotateX\(10deg\) rotateY\(20deg\)/);
     assert.equal(card.classList.contains('cardpreview3d-animated'), false);
 });
+
+test('the preview goes fullscreen, the card grows with the screen', async () => {
+    const CardPreview3D = await loadPreview();
+    // Without the Fullscreen API, there is no button
+    let view = renderPreview(CardPreview3D, { front: { image: 'data:front' } });
+    assert.equal(view.container.querySelector('.cardpreview3d-togglefullscreen'), null);
+    cleanup();
+
+    let fullscreenElement = null;
+    const descriptors = {
+        fullscreenEnabled: { configurable: true, get: () => true },
+        fullscreenElement: { configurable: true, get: () => fullscreenElement },
+        exitFullscreen: { configurable: true, value: async () => { fullscreenElement = null; document.dispatchEvent(new window.Event('fullscreenchange')); } }
+    };
+    Object.defineProperties(document, descriptors);
+    const proto = window.HTMLElement.prototype;
+    Object.defineProperty(proto, 'requestFullscreen', { configurable: true, value: async function () { fullscreenElement = this; document.dispatchEvent(new window.Event('fullscreenchange')); } });
+    Object.defineProperty(proto, 'clientWidth', { configurable: true, get: () => 1440 });
+    Object.defineProperty(proto, 'clientHeight', { configurable: true, get: () => 800 });
+    try {
+        view = renderPreview(CardPreview3D, { front: { image: 'data:front' } });
+        const button = view.container.querySelector('.cardpreview3d-togglefullscreen');
+        assert.equal(button.textContent, 'create.fullscreen');
+        const front = view.container.querySelector('.cardpreview3d-front');
+        assert.equal(front.style.width, '340px');
+
+        fireEvent.click(button);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(fullscreenElement, view.container.querySelector('.cardpreview3d-stage'));
+        assert.ok(fullscreenElement.classList.contains('cardpreview3d-fullscreen'));
+        assert.equal(button.textContent, 'create.exit_fullscreen');
+        // 800 / 320 = 2.5 times the default view
+        assert.equal(front.style.width, '850px');
+        assert.equal(view.container.querySelector('.cardpreview3d-view').style.height, '');
+
+        fireEvent.click(button);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(fullscreenElement, null);
+        assert.equal(front.style.width, '340px');
+
+        // Closing the preview leaves the fullscreen
+        fireEvent.click(button);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.ok(fullscreenElement);
+        view.unmount();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        assert.equal(fullscreenElement, null);
+    } finally {
+        for (const name of Object.keys(descriptors)) {
+            delete document[name];
+        }
+        delete proto.requestFullscreen;
+        delete proto.clientWidth;
+        delete proto.clientHeight;
+    }
+});
