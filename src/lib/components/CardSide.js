@@ -87,6 +87,8 @@ class CardSide extends React.Component {
                 ruler: true
             },
             interaction: true,
+            // The layout guides depend on the side: chip on the front, magnetic stripe on the back
+            side: this.props.sideType,
             onCardClickDown: onCardClickDown,
             onCardClickUp: onCardClickUp,
             onCardMouseMove: onCardMouseMove,

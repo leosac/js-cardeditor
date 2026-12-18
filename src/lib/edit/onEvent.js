@@ -11,6 +11,7 @@ import {
 import {
     addDrawingPoint, updateDrawingPreview, getLocalPoints, isDrawnByPoints, onPointDragMove, onPointDragEnd
 } from './polygon';
+import { getPresetFactoryShape } from './presets';
 
 async function onCardClickDown(event, renderer)
 {
@@ -41,6 +42,12 @@ async function onCardClickDown(event, renderer)
             renderer.graphics.stage.selectarea.position.set(position.x, position.y);
             renderer.graphics.stage.selectarea.eventMode = 'none';
             renderer.graphics.card.addChild(renderer.graphics.stage.selectarea);
+        }
+
+        const preset = getPresetFactoryShape(factorytype);
+        if (preset) {
+            await renderer.features.fields.createField(preset, position);
+            return;
         }
 
         await renderer.features.fields.createField({

@@ -32,10 +32,12 @@ import {
 import {
     getTemplate, loadTemplate, toJson, fromJson
 } from '../edit/json';
+import { setLayoutGuide } from '../edit/guides';
 import CardSide from "./CardSide";
 import PrintCard from "./PrintCard";
 import History from "./History";
 import DesignerModal from "./DesignerModal";
+import PresetShapesMenu from "./PresetShapesMenu";
 import Form from "react-bootstrap/Form";
 import Alert from "react-bootstrap/Alert";
 import Container from 'react-bootstrap/Container';
@@ -88,6 +90,8 @@ class CardDesigner extends React.Component {
            
         this.state = {
             factorytype: 'cursor',
+            // Side whose shapes menu is open: it stays open while browsing its submenu
+            shapesMenu: null,
             grid: {
                 enabled: false,
                 columns: 8,
@@ -317,6 +321,16 @@ class CardDesigner extends React.Component {
     changeLayoutSize(size) {
         this.changeLayout({
             size: size
+        });
+    }
+
+    /**
+     * Show or hide a layout guide, on both sides
+     */
+    toggleLayoutGuide(guide) {
+        const assets = this.state.layout.assets;
+        this.changeLayout({
+            assets: setLayoutGuide(assets, guide, !assets?.[guide])
         });
     }
 
@@ -664,7 +678,7 @@ class CardDesigner extends React.Component {
                             </Form.Control>
                         </Form.Group>
                     </div>
-            
+
                     {(this.props.enableLoad || this.props.enableDownload || this.props.enablePrint || this.showCustomSize()) &&
                         <Navbar bg={theme} expand="lg">
                             <Container>
@@ -727,12 +741,14 @@ class CardDesigner extends React.Component {
                                                     <Nav.Link id={sideType + '_factory_picture'} href="#picture" onClick={() => this.changeFactory('picture', sideType)} active={this.state.factorytype === 'picture'}>
                                                         <FontAwesomeIcon icon={["fas", "fa-images"]} /> {t('create.picture')}
                                                     </Nav.Link>
-                                                    <NavDropdown title={(<span><FontAwesomeIcon icon={["fas", "fa-shapes"]} /> {t('common.shapes')}</span>)}>
+                                                    <NavDropdown title={(<span><FontAwesomeIcon icon={["fas", "fa-shapes"]} /> {t('common.shapes')}</span>)} show={this.state.shapesMenu === sideType} onToggle={open => this.setState({shapesMenu: open ? sideType : null})}>
                                                         <NavDropdown.Item id={sideType + '_factory_rectangle'} href="#barcode" onClick={() => this.changeFactory('rectangle', sideType)}  active={this.state.factorytype === 'rectangle'}><div style={{display: 'inline-block', backgroundColor: '#777', width: '1em', height: '1em', verticalAlign: 'middle'}}></div> {t('create.rectangle')}</NavDropdown.Item>
                                                         <NavDropdown.Item id={sideType + '_factory_circle'} href="#qrcode" onClick={() => this.changeFactory('circle', sideType)} active={this.state.factorytype === 'circle'}><div style={{display: 'inline-block', backgroundColor: '#777', width: '1em', height: '1em', verticalAlign: 'middle', WebkitBorderRadius: '100px', MozBorderRadius: '0.5em', OBorderRadius: '0.5em', borderRadius: '0.5em'}}></div> {t('create.circle')}</NavDropdown.Item>
                                                         <NavDropdown.Item id={sideType + '_factory_triangle'} href="#datamatrix" onClick={() => this.changeFactory('triangle', sideType)} active={this.state.factorytype === 'triangle'}><div style={{display: 'inline-block', width: 0, height: 0, borderLeft: '0.5em solid transparent', borderRight: '0.5em solid transparent', borderBottom: '1em solid #777', verticalAlign: 'middle' }}></div> {t('create.triangle')}</NavDropdown.Item>
                                                         <NavDropdown.Item id={sideType + '_factory_polygon'} href="#polygon" onClick={() => this.changeFactory('polygon', sideType)} active={this.state.factorytype === 'polygon'}><FontAwesomeIcon icon={["fas", "fa-draw-polygon"]} /> {t('create.polygon')}</NavDropdown.Item>
                                                         <NavDropdown.Item id={sideType + '_factory_line'} href="#line" onClick={() => this.changeFactory('line', sideType)} active={this.state.factorytype === 'line'}><FontAwesomeIcon icon={["fas", "fa-slash"]} /> {t('create.line')}</NavDropdown.Item>
+                                                        <NavDropdown.Divider />
+                                                        <PresetShapesMenu id={sideType + '_factory_preset'} factorytype={this.state.factorytype} onSelect={factorytype => { this.changeFactory(factorytype, sideType); this.setState({shapesMenu: null}); }} />
                                                     </NavDropdown>
                                                     <NavDropdown title={(<span><FontAwesomeIcon icon={["fas", "fa-barcode"]} /> {t('common.codes')}</span>)}>
                                                         <NavDropdown.Item id={sideType + '_factory_barcode'} href="#barcode" onClick={() => this.changeFactory('barcode', sideType)}  active={this.state.factorytype === 'barcode'}><FontAwesomeIcon icon={["fas", "fa-barcode"]} /> {t('create.barcode')}</NavDropdown.Item>
@@ -874,6 +890,13 @@ CardDesigner.defaultProps = {
         res_5to3: true,
         res_16to9 : true,
         custom: true
+    },
+    enabledLayoutGuides: {
+        safetyarea: true,
+        contactchip: true,
+        magstripe_5to16: true,
+        magstripe_1to2: true,
+        luggagetagslot: true
     },
     fieldlist: [
         { name: 'FirstName', type: 'label' },

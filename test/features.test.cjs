@@ -11,6 +11,8 @@ const dom = new JSDOM('<!doctype html><html><body></body></html>');
 global.window = dom.window;
 global.document = dom.window.document;
 global.HTMLElement = dom.window.HTMLElement;
+// Used to position the submenus
+global.Element = dom.window.Element;
 const { render, fireEvent, cleanup, waitFor } = require('@testing-library/react');
 
 afterEach(cleanup);
@@ -161,6 +163,8 @@ test('every text exists in both languages', async () => {
     for (const name of ['FieldProperties', ...['Barcode', 'Line', 'Rectangle', 'Label', 'Picture'].map(type => `Fields/${type}Properties`)]) {
         await dialog(name, { field }, t);
     }
+    // Open the submenu to render the names of the shapes
+    fireEvent.click((await dialog('PresetShapesMenu', { factorytype: 'cursor', onSelect() {} }, t)).view.getByText('create.preset_shapes'));
     for (const language of languages) {
         const defined = keys(language);
         assert.deepEqual([...used].filter(key => !defined.includes(key)), []);
@@ -315,4 +319,95 @@ test('cards are printed with their data, without visual helpers, then everything
     await assert.rejects(printCardConfirm.call(designer, { FirstName: 'Jane' }), /failure/);
     assert.deepEqual(settings(), [true, true, 2, true, false]);
     assert.equal(front.stage.fields[0].value, '<<FirstName>>');
+});
+
+// Whether segments [a, b] and [c, d] cross
+function crossing(a, b, c, d) {
+    const side = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+    return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+}
+
+test('predefined shapes are simple polygons filling their box', async () => {
+    const { PRESET_SHAPES, getPresetShape, getPresetFactoryShape, presetFactory } = await load('src/lib/edit/presets.js', mocks);
+    assert.equal(PRESET_SHAPES.length, 24);
+    for (const name of PRESET_SHAPES) {
+        const { type, width, height, points } = getPresetShape(name);
+        assert.equal(type, 'polygon');
+        assert.equal(Math.max(width, height), 75, name);
+        assert.ok(Math.min(width, height) > 20, name);
+        assert.ok(points.length >= 3, name);
+        for (const axis of ['x', 'y']) {
+            const values = points.map(p => p[axis]);
+            assert.equal(Math.min(...values), 0, name);
+            assert.equal(Math.max(...values), 1, name);
+        }
+        // No edge crosses another one
+        const edges = points.map((p, i) => [p, points[(i + 1) % points.length]]);
+        edges.forEach(([a, b], i) => edges.slice(i + 2).forEach(([c, d], j) => {
+            if (i !== 0 || j + i + 2 !== edges.length - 1) {
+                assert.equal(crossing(a, b, c, d), false, `${name}: edges ${i} and ${i + 2 + j} cross`);
+            }
+        }));
+        assert.deepEqual(getPresetFactoryShape(presetFactory(name)), getPresetShape(name));
+    }
+    assert.equal(getPresetShape('unknown'), undefined);
+    assert.equal(getPresetShape('toString'), undefined);
+    assert.equal(getPresetFactoryShape('polygon'), undefined);
+    assert.equal(getPresetFactoryShape(undefined), undefined);
+});
+
+test('a predefined shape is chosen in the shapes submenu and created where the card is clicked', async () => {
+    const selected = [];
+    const names = { 'create.preset_heart': 'Cœur', 'create.preset_arrow_left': 'Flèche gauche', 'create.preset_arrow_up': 'Flèche haut' };
+    const { view } = await dialog('PresetShapesMenu', { id: 'menu', factorytype: 'cursor', onSelect: factorytype => selected.push(factorytype) },
+        key => names[key] ?? key);
+    const tiles = () => [...view.container.querySelectorAll('.dropdown-menu .dropdown-item')].map(tile => tile.getAttribute('aria-label'));
+    fireEvent.click(view.getByText('create.preset_shapes'));
+    // All the shapes are displayed as tiles, the name of the pointed one below them
+    assert.equal(tiles().length, 24);
+    fireEvent.mouseEnter(view.getByLabelText('Cœur'));
+    assert.ok(view.getByText('Cœur', { selector: '[aria-live]' }));
+    fireEvent.click(view.getByLabelText('Cœur'));
+    assert.deepEqual(selected, ['preset:heart']);
+
+    // Search ignoring case and accents
+    fireEvent.click(view.getByText('create.preset_shapes'));
+    const search = view.getByLabelText('create.preset_search');
+    fireEvent.change(search, { target: { value: ' fleche ' } });
+    assert.deepEqual(tiles(), ['Flèche gauche', 'Flèche haut']);
+    // The editor shortcuts do not apply while typing, and Enter creates the first shape found
+    const keys = [];
+    const listener = event => keys.push(event.key);
+    document.addEventListener('keyup', listener);
+    try {
+        fireEvent.keyUp(search, { key: 'Delete' });
+        fireEvent.keyUp(search, { key: 'Escape' });
+    } finally {
+        document.removeEventListener('keyup', listener);
+    }
+    assert.deepEqual(keys, ['Escape']);
+    fireEvent.keyDown(search, { key: 'Enter' });
+    assert.deepEqual(selected, ['preset:heart', 'preset:arrow_left']);
+    fireEvent.click(view.getByText('create.preset_shapes'));
+    fireEvent.change(view.getByLabelText('create.preset_search'), { target: { value: 'zzz' } });
+    assert.deepEqual(tiles(), []);
+    assert.ok(view.getByText('create.preset_none'));
+    fireEvent.keyDown(view.getByLabelText('create.preset_search'), { key: 'Enter' });
+    assert.equal(selected.length, 2);
+    cleanup();
+
+    const active = await dialog('PresetShapesMenu', { id: 'menu', factorytype: 'preset:tree', onSelect() {} });
+    assert.ok(active.view.container.querySelector('#menu').classList.contains('active'));
+    fireEvent.click(active.view.getByText('create.preset_shapes'));
+    assert.ok(active.view.getByLabelText('create.preset_tree').classList.contains('active'));
+    assert.equal(active.view.getByLabelText('create.preset_heart').classList.contains('active'), false);
+    // The current shape is named below the tiles
+    assert.ok(active.view.getByText('create.preset_tree', { selector: '[aria-live]' }));
+
+    const { onCardClickDown } = await load('src/lib/edit/onEvent.js', mocks);
+    const { getPresetShape } = await load('src/lib/edit/presets.js', mocks);
+    const renderer = createRenderer([]);
+    renderer.data.fields.factorytype = 'preset:heart';
+    await onCardClickDown({ global: { x: 12, y: 34 } }, renderer);
+    assert.deepEqual(renderer.calls, [['create', getPresetShape('heart')]]);
 });

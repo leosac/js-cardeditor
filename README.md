@@ -85,6 +85,7 @@ Several parameters can be optionally passed to the component.
     - fieldPicker [`Component`]: Replace the dialog of "Add field from list..."
     - formatVersion [`String`] (`Default: Undefined`): Force a specific format version for the output (default to latest version)
     - enabledCardSizes [`Object` : Select cards templates you want to authorize. (more informations inside "Card Templates" section)
+    - enabledLayoutGuides [`Object`] (`Default: all`): Layout guides offered in the card context menu ("Layout guides", shown over the card: `safetyarea`, `contactchip`, `magstripe_5to16`, `magstripe_1to2`, `luggagetagslot`). They are saved in the template layout (`layout.assets`) but never printed nor exported as image
     - enableDownload [`Boolean`] (`Default: false`): Enable/Disable Download features
     - enableName [`Boolean`] (`Default:true`): Enable/Disable Name input
     - maxNameLength [`Number`]: Set name max length

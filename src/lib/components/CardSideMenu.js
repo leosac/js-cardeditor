@@ -5,10 +5,11 @@
  **/
 import React from "react";
 import { withTranslation } from "react-i18next";
-import { Menu, Item, Separator, useContextMenu } from 'react-contexify';
+import { Menu, Item, Separator, Submenu, useContextMenu } from 'react-contexify';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import ThemeContext from "../ThemeContext";
 import { canEditPoints, startEditPoints } from "../edit/polygon";
+import { getLayoutGuides, canToggleLayoutGuide } from "../edit/guides";
 
 function CardSideMenu({t, editor, cardside, canvas}) {
     const theme = React.useContext(ThemeContext);
@@ -21,6 +22,8 @@ function CardSideMenu({t, editor, cardside, canvas}) {
     const selected = cardside.renderer.data.fields.selected;
     const single = selected.length === 1 ? selected[0] : undefined;
     const locked = selected.length > 0 && selected.every(field => field.options.locked);
+    const guides = getLayoutGuides(editor.props.enabledLayoutGuides);
+    const shownGuides = editor.state.layout?.assets ?? {};
     
     return (
         <div>
@@ -105,6 +108,18 @@ function CardSideMenu({t, editor, cardside, canvas}) {
                     <Item onClick={() => cardside.editGrid()}>
                         <span><FontAwesomeIcon icon={["fas", "fa-border-all"]} /> {t('menu.viewsettings')}</span>
                     </Item>
+                    {guides.length > 0 &&
+                        <Submenu label={<span><FontAwesomeIcon icon={["fas", "fa-ruler-combined"]} /> {t('menu.layoutguides')}</span>}>
+                            {guides.map(guide => (
+                                // Stays open, to show or hide several guides at once
+                                <Item key={guide} closeOnClick={false} disabled={!canToggleLayoutGuide(shownGuides, guide)} onClick={() => editor.toggleLayoutGuide(guide)}>
+                                    <span role="menuitemcheckbox" aria-checked={!!shownGuides[guide]}>
+                                        <FontAwesomeIcon icon={["fas", "fa-check"]} fixedWidth style={{visibility: shownGuides[guide] ? 'visible' : 'hidden'}} /> {t('menu.guide_' + guide)}
+                                    </span>
+                                </Item>
+                            ))}
+                        </Submenu>
+                    }
                     <Separator />
                     <Item onClick={() => cardside.editBackground()}>
                         <span><FontAwesomeIcon icon={["fas", "fa-paint-roller"]} /> {t('menu.background')}</span>

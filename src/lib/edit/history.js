@@ -73,6 +73,10 @@ function createSnapshot(preview)
         {
             renderer.graphics.highlights.forEach((h) => {h.visible = false;});
         }
+        //Disable layout guides
+        if (renderer.graphics.assets) {
+            renderer.graphics.assets.visible = false;
+        }
 
         if (renderer.graphics.card) {
             //Disable resize/rotate boxes
@@ -97,6 +101,10 @@ function createSnapshot(preview)
         if (renderer.graphics.highlights)
         {
             renderer.graphics.highlights.forEach((h) => {h.visible = true;});
+        }
+        //Enable layout guides
+        if (renderer.graphics.assets) {
+            renderer.graphics.assets.visible = true;
         }
 
         //Enable resize/rotate boxes
