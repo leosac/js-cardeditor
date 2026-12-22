@@ -25,8 +25,10 @@ function editGridConfirm(grid)
 
     if (oldunit !== this.renderer.data.grid.unit || oldruler !== this.renderer.data.grid.ruler || oldscale !== this.renderer.data.grid.scale) {
         reloadTemplate.call(this.props.editor);
-    } else {
+    } else if (this.renderer.data.grid.enabled) {
         this.renderer.features.grid.drawGrid();
+    } else {
+        this.renderer.features.grid.cleanGrid();
     }
 }
 
