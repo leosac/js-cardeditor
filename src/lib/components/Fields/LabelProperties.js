@@ -20,7 +20,8 @@ function LabelProperties({t, field, show, editor, onClose, onSubmit}) {
     const [align, setAlign] = useState(field.align);
     const [maxLength, setMaxLength] = useState(field.maxLength);
     const [autoSize, setAutoSize] = useState(field.autoSize);
-    const [scaleFont, setScaleFont] = useState(field.scaleFont);
+    // true is the former value of 'always'
+    const [scaleFont, setScaleFont] = useState(field.scaleFont === true ? 'always' : (field.scaleFont || 'none'));
     const [wordBreak, setWordBreak] = useState(field.wordBreak);
     const [underline, setUnderline] = useState(field.underline ?? false);
     const id = useId();
@@ -38,7 +39,7 @@ function LabelProperties({t, field, show, editor, onClose, onSubmit}) {
                 align: align,
                 maxLength: maxLength,
                 autoSize: autoSize,
-                scaleFont: scaleFont,
+                scaleFont: scaleFont === 'none' ? false : scaleFont,
                 wordBreak: wordBreak
             });
         }
@@ -105,8 +106,13 @@ function LabelProperties({t, field, show, editor, onClose, onSubmit}) {
             </Form.Group>
             <Form.Group>
                 <Form.Check type="checkbox" label= {t('properties.autosize')} checked={autoSize} onChange={e => setAutoSize(e.target.checked)} />
-                <Form.Check type="checkbox" label= {t('properties.scaleFont')} checked={scaleFont} onChange={e => setScaleFont(e.target.checked)} />
                 <Form.Check type="checkbox" label= {t('properties.wordbreak')} checked={wordBreak} onChange={e => setWordBreak(e.target.checked)} />
+            </Form.Group>
+            <Form.Group controlId={`${id}-scalefont`}>
+                <Form.Label>{t('properties.scaleFont')}</Form.Label>
+                <Form.Select value={scaleFont} onChange={e => setScaleFont(e.target.value)}>
+                    {['none', 'always', 'exceed'].map(name => <option key={name} value={name}>{t('properties.scaleFont_' + name)}</option>)}
+                </Form.Select>
             </Form.Group>
         </DesignerModal>
     );

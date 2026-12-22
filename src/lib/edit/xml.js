@@ -180,7 +180,7 @@ function toDPF()
                         if (child.options.type === 'label') {
                             fields += '<Field z:Id="' + ++oid + '" i:type="d1p1:DataPrinter.Core.Objects.TextField">\n';
                             prop += '<Align z:Id="' + ++oid + '">' + CardHelper.export_default(child.options.align, 'TopLeft') + '</Align>\n';
-                            prop += '<AutoFontResize>' + child.options.scaleFont + '</AutoFontResize>\n';
+                            prop += '<AutoFontResize>' + !!child.options.scaleFont + '</AutoFontResize>\n';
                             prop += '<AutoResize>' + child.options.autoSize + '</AutoResize>\n';
 
                             //Used since format version 4.0.0.0, or without version

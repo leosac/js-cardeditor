@@ -9,7 +9,7 @@ import {
     createPointBox, createRotationBox, createResizeBox
 } from './createElems';
 import {
-    addDrawingPoint, updateDrawingPreview, getLocalPoints, isDrawnByPoints, onPointDragMove, onPointDragEnd
+    addDrawingPoint, updateDrawingPreview, getLocalPoints, isDrawnByPoints, onPointDragMove, onPointDragEnd, selectNewField
 } from './polygon';
 import { getPresetFactoryShape } from './presets';
 
@@ -42,19 +42,17 @@ async function onCardClickDown(event, renderer)
             renderer.graphics.stage.selectarea.position.set(position.x, position.y);
             renderer.graphics.stage.selectarea.eventMode = 'none';
             renderer.graphics.card.addChild(renderer.graphics.stage.selectarea);
-        }
-
-        const preset = getPresetFactoryShape(factorytype);
-        if (preset) {
-            await renderer.features.fields.createField(preset, position);
+            renderer.features.fields.unselectField();
             return;
         }
 
-        await renderer.features.fields.createField({
-            type: renderer.data.fields.factorytype,
+        const preset = getPresetFactoryShape(factorytype);
+        // A single field is added (the toolbar goes back to the cursor): select it to edit it at once
+        selectNewField(renderer, await renderer.features.fields.createField(preset ?? {
+            type: factorytype,
             // Do not distort the pictures
             ...(factorytype === 'picture' ? {fit: 'cover'} : {})
-        }, position);
+        }, position));
     }
 }
 

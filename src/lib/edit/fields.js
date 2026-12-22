@@ -4,7 +4,7 @@
  * @license GNU LGPL version 3
  **/
 
-import { refreshSelectedSprites, stopEditPoints } from './polygon';
+import { refreshSelectedSprites, selectNewField, stopEditPoints } from './polygon';
 
 /**
  * The selected field may have been changed (resized, points edited...) since its selection:
@@ -150,7 +150,7 @@ async function addFieldFromListConfirm(f)
     {
         options.value = '<<' + f.name + '>>';
     }
-    await this.renderer.features.fields.createField(options, {x: this.state.add_x, y: this.state.add_y});
+    selectNewField(this.renderer, await this.renderer.features.fields.createField(options, {x: this.state.add_x, y: this.state.add_y}));
 }
 
 function bringToFront()

@@ -63,6 +63,7 @@ test('picked and pasted fields are added at the clicked position', async () => {
     const { addFieldFromList, addFieldFromListConfirm, pasteFieldAtMouse } = await load('src/lib/edit/fields.js');
     const created = [];
     const pasted = [];
+    const selected = [];
     const side = {
         state: {},
         setState(state) { Object.assign(this.state, state); },
@@ -73,7 +74,9 @@ test('picked and pasted fields are added at the clicked position', async () => {
                 fields: {
                     getMousePos: () => ({ x: 300, y: 200 }),
                     pasteField: async (x, y) => pasted.push({ x, y }),
-                    createField: async (options, position) => created.push({ options, position })
+                    createField: async (options, position) => { created.push({ options, position }); return { options }; },
+                    unselectField() { selected.length = 0; },
+                    selectField(field) { selected.push(field); }
                 }
             }
         }
@@ -92,6 +95,8 @@ test('picked and pasted fields are added at the clicked position', async () => {
         { type: 'qrcode', name: 'Contact', content: { type: 'vcard', firstName: '%%FirstName' } }
     ]);
     assert.ok(created.every(c => c.position.x === 100 && c.position.y === 50));
+    // The last added field alone is selected
+    assert.deepEqual(selected.map(f => f.options), [created[3].options]);
 
     await pasteFieldAtMouse.call(side, {}, { current: {} });
     assert.deepEqual(pasted, [{ x: 100, y: 50 }]);

@@ -43,6 +43,8 @@ function createRenderer(selected = []) {
         features: {
             fields: {
                 createField: async options => { created.push(options); return { options }; },
+                unselectField() { selected.length = 0; },
+                selectField(field) { selected.push(field); },
                 updateField: async options => Object.assign(selected[0].options, options)
             }
         }
@@ -117,6 +119,7 @@ test('drawing is closed by clicking the first point', async () => {
     assert.equal(renderer.created[0].type, 'polygon');
     assert.equal(renderer.created[0].width, 50);
     assert.equal(renderer.created[0].points.length, 3);
+    assert.deepEqual(renderer.data.fields.selected.map(f => f.options), renderer.created, 'the drawn field is selected');
     assert.equal(renderer.data.fields.drawing, undefined);
     assert.equal(renderer.graphics.card.children.length, 0);
 });

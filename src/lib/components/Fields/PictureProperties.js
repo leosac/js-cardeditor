@@ -10,7 +10,7 @@ import DesignerModal from "../DesignerModal";
 import ImageEditor from "../ImageEditor";
 import { positiveFieldProperty } from "../../edit/fields";
 
-const FITS = ['stretch', 'cover', 'contain'];
+const FITS = ['stretch', 'cover', 'contain', 'scale'];
 const SHAPES = ['rectangle', 'rounded', 'ellipse'];
 
 function PictureProperties({t, field, show, editor, onClose, onSubmit}) {

@@ -153,7 +153,18 @@ async function finishDrawing(renderer) {
         return undefined;
     }
     cancelDrawing(renderer);
-    return renderer.features.fields.createField({type: drawing.type, ...pointsToGeometry(drawing.points)});
+    return selectNewField(renderer, await renderer.features.fields.createField({type: drawing.type, ...pointsToGeometry(drawing.points)}));
+}
+
+/**
+ * Make a field added by the user, alone, the selection: it can be edited at once.
+ */
+function selectNewField(renderer, field) {
+    if (field) {
+        renderer.features.fields.unselectField();
+        renderer.features.fields.selectField(field);
+    }
+    return field;
 }
 
 function cancelDrawing(renderer) {
@@ -290,6 +301,6 @@ function onPointDragEnd(field) {
 
 export {
     isDrawnByPoints, refreshSelectedSprites, shapeToPoints, pointsToGeometry, getLocalPoints, applyLocalPoints,
-    addDrawingPoint, updateDrawingPreview, finishDrawing, cancelDrawing,
+    addDrawingPoint, updateDrawingPreview, finishDrawing, cancelDrawing, selectNewField,
     canEditPoints, startEditPoints, stopEditPoints, onPointDragStart, onPointDragMove, onPointDragEnd
 }

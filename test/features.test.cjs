@@ -184,7 +184,8 @@ function createRenderer(options) {
         data: { grid: { scale: 1, step: 1 }, fields: { selected } },
         features: { fields: {
             createField: record('create'), duplicateField: record('duplicate'), deleteField: record('delete'),
-            createSelectedSprite: () => ({ destroy() {} }), cleanHighlights() {}, recreateSelectedField() {}
+            createSelectedSprite: () => ({ destroy() {} }), cleanHighlights() {}, recreateSelectedField() {},
+            unselectField: () => calls.push(['unselect']), selectField: field => calls.push(['select', field])
         } }
     };
 }
@@ -197,7 +198,7 @@ test('a line is drawn with two clicks, and only its ends are edited', async () =
     await onCardClickDown({ global: { x: 10, y: 50 } }, renderer);
     assert.deepEqual(renderer.calls, []);
     await onCardClickDown({ global: { x: 60, y: 20 } }, renderer);
-    assert.deepEqual(renderer.calls, [['create', { type: 'line', x: 10, y: 20, width: 50, height: 30, points: [{ x: 0, y: 1 }, { x: 1, y: 0 }] }]]);
+    assert.deepEqual(renderer.calls, [['create', { type: 'line', x: 10, y: 20, width: 50, height: 30, points: [{ x: 0, y: 1 }, { x: 1, y: 0 }] }], ['unselect'], ['select', true]]);
 
     const editing = createRenderer([renderer.calls[0][1]]);
     editing.data.fields.editpoints = true;
@@ -211,7 +212,13 @@ test('new pictures are not distorted', async () => {
     const renderer = createRenderer([]);
     renderer.data.fields.factorytype = 'picture';
     await onCardClickDown({ global: { x: 1, y: 2 } }, renderer);
-    assert.deepEqual(renderer.calls, [['create', { type: 'picture', fit: 'cover' }]]);
+    // The new field alone is selected
+    assert.deepEqual(renderer.calls, [['create', { type: 'picture', fit: 'cover' }], ['unselect'], ['select', true]]);
+
+    const cursor = createRenderer([]);
+    cursor.data.fields.factorytype = 'cursor';
+    await onCardClickDown({ global: { x: 1, y: 2 } }, cursor);
+    assert.deepEqual(cursor.calls, [['unselect']]);
 });
 
 test('Ctrl+D duplicates the selection instead of adding a bookmark', async () => {
@@ -409,5 +416,5 @@ test('a predefined shape is chosen in the shapes submenu and created where the c
     const renderer = createRenderer([]);
     renderer.data.fields.factorytype = 'preset:heart';
     await onCardClickDown({ global: { x: 12, y: 34 } }, renderer);
-    assert.deepEqual(renderer.calls, [['create', getPresetShape('heart')]]);
+    assert.deepEqual(renderer.calls, [['create', getPresetShape('heart')], ['unselect'], ['select', true]]);
 });
