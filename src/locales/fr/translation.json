@@ -224,7 +224,7 @@
     "keepFieldSize": "Conserver la taille du champ actuel"
   }
   ,"macros": {
-    "tooltip": "$TIMESTAMP(DateTime)\n$UPP(x)\n$LOW(x)\n$SUB(<index>, <length>, x)\n$EXPLODE(<index>, <separator>, x)\n$CONTAINS(needle, x[, success][, error])"
+    "tooltip": "%%Name\n$UPP(x)\n$LOW(x)\n$PROPER(x)\n$INITIALS(x)\n$TRIM(x)\n$SUB(<index>, <length>, x)\n$EXPLODE(<index>, <separator>, x)\n$REPLACE(search, replacement, x)\n$PAD(<length>, <char>, x)\n$DEFAULT(fallback, x)\n$CONTAINS(needle, x[, success][, error])\n$IF(x, expected, then[, else])\n$DATE(DD/MM/YYYY[, date])\n$ADDDATE(<amount>, days|weeks|months|years[, date])\n$AGE(date)\n$TIMESTAMP(DateTime)\n$HEX2DEC(x)\n$DEC2HEX(x)\n\nLes macros peuvent être imbriquées : $DATE(DD/MM/YYYY, $ADDDATE(2, years))"
   }
   ,"alerts": {
     "error": "Erreur",

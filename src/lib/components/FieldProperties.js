@@ -81,7 +81,7 @@ function FieldProperties({t, field, show, editor, onClose, onSubmit}) {
             </Form.Group>
             <Form.Group>
             <Form.Check type="checkbox" checked={useMacros} disabled={!!field.content} onChange={e => setUseMacros(e.target.checked)} />
-                <OverlayTrigger placement="right" overlay={<Tooltip data-bs-theme={theme}>{t('macros.tooltip')}</Tooltip>}>
+                <OverlayTrigger placement="right" overlay={<Tooltip data-bs-theme={theme} className="macros-tooltip">{t('macros.tooltip')}</Tooltip>}>
                     <Form.Check.Label>
                         {t('properties.usemacros')}
                     </Form.Check.Label>
