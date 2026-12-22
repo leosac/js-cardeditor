@@ -193,6 +193,18 @@
     "shape_rectangle": "Rectangle",
     "shape_rounded": "Rounded rectangle",
     "shape_ellipse": "Ellipse",
+    "required": "Required",
+    "required_help": "A card is reported before printing when this field is empty, or for a picture when the card data has none.",
+    "borderposition": "Border Position",
+    "borderposition_center": "Centered on the edge (half over the content)",
+    "borderposition_inside": "Inside the field",
+    "borderposition_outside": "Outside the field (never over the content)",
+    "padding": "Padding",
+    "padding_sides": "Different for each side",
+    "padding_top": "Top",
+    "padding_right": "Right",
+    "padding_bottom": "Bottom",
+    "padding_left": "Left",
     "grid_enable": "Enable Grid",
     "grid_columns": "Columns",
     "grid_rows": "Rows",
@@ -225,6 +237,12 @@
   }
   ,"macros": {
     "tooltip": "%%Name\n$UPP(x)\n$LOW(x)\n$PROPER(x)\n$INITIALS(x)\n$TRIM(x)\n$SUB(<index>, <length>, x)\n$EXPLODE(<index>, <separator>, x)\n$REPLACE(search, replacement, x)\n$PAD(<length>, <char>, x)\n$DEFAULT(fallback, x)\n$CONTAINS(needle, x[, success][, error])\n$IF(x, expected, then[, else])\n$DATE(DD/MM/YYYY[, date])\n$ADDDATE(<amount>, days|weeks|months|years[, date])\n$AGE(date)\n$TIMESTAMP(DateTime)\n$HEX2DEC(x)\n$DEC2HEX(x)\n\nMacros can be nested: $DATE(DD/MM/YYYY, $ADDDATE(2, years))"
+  }
+  ,"print": {
+    "issues": "This card would not be printed as expected:\n{{issues}}\n\nPrint it anyway?",
+    "overflow": "- {{field}}: the text does not fit ({{value}})",
+    "missing": "- {{field}}: required, but empty",
+    "error": "- {{field}}: cannot be drawn ({{error}})"
   }
   ,"alerts": {
     "error": "Error",

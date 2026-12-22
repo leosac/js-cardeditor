@@ -11,7 +11,7 @@ import { getTemplate, loadTemplate, cloneTemplate } from './json';
  * The card and its template are restored afterwards.
  *
  * @param data the card data to fill in the template with, if any
- * @param callback called with the renderer of each side
+ * @param callback called with the renderer of each side, and with the setCardData report of each side when there is card data
  * @returns the result of the callback
  */
 async function renderAsPrinted(data, callback)
@@ -34,10 +34,11 @@ async function renderAsPrinted(data, callback)
             renderer.data.designmode = false;
         });
         await loadTemplate.call(this, cloneTemplate(template));
+        let reports = [];
         if (data) {
-            await Promise.all(renderers.map(renderer => renderer.setCardData(data)));
+            reports = await Promise.all(renderers.map(renderer => renderer.setCardData(data)));
         }
-        return await callback.call(this, renderers);
+        return await callback.call(this, renderers, reports);
     } finally {
         renderers.forEach((renderer, index) => {
             renderer.data.grid.enabled = settings[index].enabled;
@@ -55,7 +56,30 @@ async function renderAsPrinted(data, callback)
 
 function printTemplate(data)
 {
-    return renderAsPrinted.call(this, data, openPrintWindow);
+    return renderAsPrinted.call(this, data, (renderers, reports) => {
+        const issues = getReportIssues.call(this, reports);
+        // window.confirm is not available everywhere, such as in tests
+        if (issues.length > 0 && typeof window.confirm === 'function' &&
+            !window.confirm(this.props.t('print.issues', {issues: issues.join('\n'), interpolation: {escapeValue: false}}))) {
+            return;
+        }
+        return openPrintWindow.call(this, renderers);
+    });
+}
+
+/**
+ * Lines describing the fields which would not be printed as expected, from the setCardData reports of the sides.
+ */
+function getReportIssues(reports)
+{
+    const t = this.props.t;
+    const options = {interpolation: {escapeValue: false}};
+    const fieldName = entry => entry.name || `${entry.type} ${entry.index + 1}`;
+    return (reports ?? []).filter(Boolean).flatMap(report => [
+        ...(report.overflow ?? []).map(entry => t('print.overflow', {field: fieldName(entry), value: entry.value, ...options})),
+        ...(report.missing ?? []).map(entry => t('print.missing', {field: fieldName(entry), ...options})),
+        ...(report.errors ?? []).map(entry => t('print.error', {field: fieldName(entry), error: entry.error, ...options}))
+    ]);
 }
 
 function openPrintWindow(renderers)
@@ -139,5 +163,5 @@ function printCardConfirm(data)
 }
 
 export {
-    printCardConfirm, printCard, getAllNamedFields, printTemplate, renderAsPrinted
+    printCardConfirm, printCard, getAllNamedFields, printTemplate, renderAsPrinted, getReportIssues
 }

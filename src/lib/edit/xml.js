@@ -45,7 +45,7 @@ function parseConditionalRenderingEntries($xml)
 // Field types supported by the DPF format
 const DPF_FIELD_TYPES = ['label', 'picture', 'barcode', 'qrcode', 'pdf417', 'datamatrix', 'fingerprint', 'rectangle', 'circle'];
 // Options without equivalent
-const DPF_UNSUPPORTED_OPTIONS = ['opacity', 'locked', 'cornerRadius', 'fit', 'shape', 'showText'];
+const DPF_UNSUPPORTED_OPTIONS = ['opacity', 'locked', 'cornerRadius', 'fit', 'shape', 'showText', 'padding', 'required'];
 
 //Used for compatibility between pre format version 4.0.0.0
 function getBorderWidth(field)
@@ -122,6 +122,9 @@ function toDPF()
                             console.warn('QR code content type not supported by the DPF format, only its text is saved.', child.options.content.type);
                         }
                         const unsupported = DPF_UNSUPPORTED_OPTIONS.filter(name => child.options[name] !== undefined && child.options[name] !== false);
+                        if (child.options.border?.position && child.options.border.position !== 'center') {
+                            unsupported.push('border.position');
+                        }
                         if (child.options.conditionalRenderingEntries?.some(entry => entry.source || entry.isRegex)) {
                             unsupported.push('conditionalRenderingEntries');
                         }

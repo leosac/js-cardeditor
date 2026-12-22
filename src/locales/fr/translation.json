@@ -193,6 +193,18 @@
     "shape_rectangle": "Rectangle",
     "shape_rounded": "Rectangle arrondi",
     "shape_ellipse": "Ellipse",
+    "required": "Obligatoire",
+    "required_help": "Une carte est signalée avant l'impression quand ce champ est vide, ou pour une image quand les données de la carte n'en ont pas.",
+    "borderposition": "Position de la bordure",
+    "borderposition_center": "Centrée sur le bord (à moitié sur le contenu)",
+    "borderposition_inside": "À l'intérieur du champ",
+    "borderposition_outside": "À l'extérieur du champ (jamais sur le contenu)",
+    "padding": "Marge intérieure",
+    "padding_sides": "Différente pour chaque côté",
+    "padding_top": "Haut",
+    "padding_right": "Droite",
+    "padding_bottom": "Bas",
+    "padding_left": "Gauche",
     "grid_enable": "Activer la grille",
     "grid_columns": "Colonnes",
     "grid_rows": "Lignes",
@@ -225,6 +237,12 @@
   }
   ,"macros": {
     "tooltip": "%%Name\n$UPP(x)\n$LOW(x)\n$PROPER(x)\n$INITIALS(x)\n$TRIM(x)\n$SUB(<index>, <length>, x)\n$EXPLODE(<index>, <separator>, x)\n$REPLACE(search, replacement, x)\n$PAD(<length>, <char>, x)\n$DEFAULT(fallback, x)\n$CONTAINS(needle, x[, success][, error])\n$IF(x, expected, then[, else])\n$DATE(DD/MM/YYYY[, date])\n$ADDDATE(<amount>, days|weeks|months|years[, date])\n$AGE(date)\n$TIMESTAMP(DateTime)\n$HEX2DEC(x)\n$DEC2HEX(x)\n\nLes macros peuvent être imbriquées : $DATE(DD/MM/YYYY, $ADDDATE(2, years))"
+  }
+  ,"print": {
+    "issues": "Cette carte ne serait pas imprimée comme prévu :\n{{issues}}\n\nL'imprimer quand même ?",
+    "overflow": "- {{field}} : le texte ne tient pas ({{value}})",
+    "missing": "- {{field}} : obligatoire, mais vide",
+    "error": "- {{field}} : ne peut pas être dessiné ({{error}})"
   }
   ,"alerts": {
     "error": "Erreur",

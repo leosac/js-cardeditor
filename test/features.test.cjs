@@ -328,6 +328,63 @@ test('cards are printed with their data, without visual helpers, then everything
     assert.equal(front.stage.fields[0].value, '<<FirstName>>');
 });
 
+test('padding, required and border position are only saved when used', async () => {
+    const field = { type: 'label', x: 1, y: 2, width: 3, height: 4, rotation: 0, zIndex: 0 };
+    let d = await dialog('FieldProperties', { field });
+    let options = d.submit();
+    assert.equal('padding' in options, false);
+    assert.equal('required' in options, false);
+    d.change('properties.padding', '6');
+    fireEvent.click(d.view.getByLabelText('properties.required'));
+    options = d.submit();
+    assert.equal(options.padding, 6);
+    assert.equal(options.required, true);
+    // Each side
+    fireEvent.click(d.view.getByLabelText('properties.padding_sides'));
+    d.change('properties.padding_left', '10');
+    assert.deepEqual(d.submit().padding, { top: 6, right: 6, bottom: 6, left: 10 });
+    d.change('properties.padding_left', '6');
+    assert.equal(d.submit().padding, 6);
+    cleanup();
+
+    // Shapes have neither content to pad nor value
+    d = await dialog('FieldProperties', { field: { ...field, type: 'rectangle' } });
+    assert.equal(d.view.queryByLabelText('properties.padding'), null);
+    assert.equal(d.view.queryByLabelText('properties.required'), null);
+    cleanup();
+
+    d = await dialog('FieldBorderProperties', { border: { width: 2, color: '#000000' } });
+    assert.deepEqual(d.submit(), { width: 2, color: '#000000' });
+    d.change('properties.borderposition', 'outside');
+    assert.deepEqual(d.submit(), { width: 2, color: '#000000', position: 'outside' });
+});
+
+test('a card which would not be printed as expected is only printed once confirmed', async () => {
+    const { printTemplate, getReportIssues } = await load('src/lib/edit/print.js', mocks);
+    const designer = createDesigner([{ name: 'LastName', value: '' }]);
+    const report = { overflow: [{ name: 'LastName', type: 'label', index: 0, value: 'Dupont-Durand', printed: 'Dupont' }],
+        missing: [{ type: 'picture', index: 1 }], errors: [{ name: 'Code', type: 'barcode', index: 2, error: 'bad' }] };
+    designer.sides.front.setCardData = async () => report;
+    assert.deepEqual(getReportIssues.call(designer, [report, undefined]), ['print.overflow', 'print.missing', 'print.error']);
+
+    let printed = 0;
+    window.open = () => ({ document: { write() {}, close() {} }, focus() {}, close() {}, navigator: { userAgent: '' }, print: () => ++printed });
+    const asked = [];
+    window.confirm = message => { asked.push(message); return false; };
+    await printTemplate.call(designer, { LastName: 'Dupont-Durand' });
+    assert.deepEqual([asked.length, printed], [1, 0]);
+    window.confirm = () => true;
+    await printTemplate.call(designer, { LastName: 'Dupont-Durand' });
+    assert.equal(printed, 1);
+
+    // A valid card is printed without question
+    designer.sides.front.setCardData = async () => ({ overflow: [], missing: [], errors: [] });
+    window.confirm = () => { throw new Error('not expected'); };
+    await printTemplate.call(designer, { LastName: 'Li' });
+    assert.equal(printed, 2);
+    delete window.confirm;
+});
+
 // Whether segments [a, b] and [c, d] cross
 function crossing(a, b, c, d) {
     const side = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
